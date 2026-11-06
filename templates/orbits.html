@@ -16,7 +16,7 @@
       <h1 class="page-title">The orbits behind my portfolio</h1>
       <p class="lead">The background of my portfolio runs a physics simulation, not a looping animation. It shows two spacecraft I've worked on: <a href="{{ links['Ex-Alta 3'] }}" target="_blank" rel="noopener noreferrer">AlbertaSat's Ex-Alta 3</a>, whose thermal model my team builds, and <a href="{{ links['ARIEL'] }}" target="_blank" rel="noopener noreferrer">ESA's ARIEL</a>, whose test hardware I made at Blue Sky Spectroscopy. The real Sun lights the real Earth. This page shows what the code computes and the equations it uses.</p>
       <p class="hint">
-        Gold is sunlit, blue is in Earth's shadow. Time runs 600× faster than real life; the readout lets you change that. Move your cursor to turn the view, click a spacecraft to track it, <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>, or <button class="linkish" type="button" data-zoom="sun">see the Sun, Earth and ARIEL together</button>.
+        Gold is sunlit, blue is in Earth's shadow. Time runs 600× faster than real life; the readout lets you change that. <span class="if-mouse">Move your cursor to turn the view, click a spacecraft to track it, or</span><span class="if-touch">Tap a spacecraft to track it, or</span> <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>.
       </p>
       <div class="cta">
         <a class="btn primary" href="/">Back to the portfolio</a>
@@ -50,6 +50,8 @@
             <div><dt>Perigee drift</dt><dd data-orb="ex3" data-f="apse">–</dd></div>
             <div><dt>Beta angle</dt><dd data-orb="ex3" data-f="beta">–</dd></div>
             <div><dt>Time in Earth's shadow</dt><dd data-orb="ex3" data-f="ecl">–</dd></div>
+            <div><dt>Solar flux, 1361 W/m² × (1 AU / r)²</dt><dd data-orb="ex3" data-f="flux">–</dd></div>
+            <div><dt>Launch, planned</dt><dd>2027, Falcon 9 rideshare</dd></div>
           </dl>
           <p class="spec-note">515 km is the lower drop-off altitude on recent Transporter rideshares. The 12:00 orbit plane is my choice until the launch is set.</p>
         </article>
@@ -98,7 +100,7 @@
 
         <figure class="eq">
           <math display="block"><msup><mi>γ</mi><mn>5</mn></msup><mo>+</mo><mrow>{{ LP }}<mn>3</mn><mo>−</mo><mi>ρ</mi>{{ RP }}</mrow><msup><mi>γ</mi><mn>4</mn></msup><mo>+</mo><mrow>{{ LP }}<mn>3</mn><mo>−</mo><mn>2</mn><mi>ρ</mi>{{ RP }}</mrow><msup><mi>γ</mi><mn>3</mn></msup><mo>−</mo><mi>ρ</mi><msup><mi>γ</mi><mn>2</mn></msup><mo>−</mo><mn>2</mn><mi>ρ</mi><mi>γ</mi><mo>−</mo><mi>ρ</mi><mo>=</mo><mn>0</mn></math>
-          <figcaption>L2 sits a fraction <math><mi>γ</mi></math> of the Sun–Earth distance beyond Earth. With the mass ratio <math><mi>ρ</mi><mo>≈</mo><mn>3.04</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></math> of the Earth and Moon to the whole system, Newton's method puts L2 about 1.5 million km out. ARIEL's halo around it is illustrative, with a 180-day period typical of L2 halo orbits. ESA plans a large-amplitude, eclipse-free orbit where the Sun–spacecraft–Earth angle can reach 30° or more, within a 45° limit, so I sized the drawn halo to peak near 30°.</figcaption>
+          <figcaption>L2 sits a fraction <math><mi>γ</mi></math> of the Sun–Earth distance beyond Earth. With the mass ratio <math><mi>ρ</mi><mo>≈</mo><mn>3.04</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></math> of the Earth and Moon to the whole system, Newton's method puts L2 about 1.5 million km out. ARIEL's halo around it is illustrative but follows linear halo-orbit theory: a 178-day period, an in-plane width 3.19 times its depth, and the clockwise motion a real L2 halo has. ESA plans a large-amplitude, eclipse-free orbit where the Sun–spacecraft–Earth angle can reach 30° or more, within a 45° limit, so I sized the drawn halo to peak near 30°.</figcaption>
         </figure>
       </div>
 

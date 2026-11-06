@@ -72,7 +72,7 @@ SITE = {
         "history. I'm also learning French.",
     ],
     # Fill these in and the buttons appear in the Contact section.
-    "email": "laes@ualberta.ca",
+    "email": "robert.laes7@gmail.com",
     "linkedin": "https://www.linkedin.com/in/robert-laes",
     "github": "https://github.com/Robert-Laes",
     "repo": "https://github.com/Robert-Laes/PortfolioWebsite",
@@ -155,6 +155,9 @@ PROJECTS = [
     #     "captions": ["Photo 1 caption", "Photo 2 caption"],  # one per picture slot
     #     "links": [("Link text", "https://...")],  # optional buttons; use LINKS["ARIEL"] etc.
     #     "context": "A short note on the team or mission behind the project.",
+    #     "nda": True,                           # hides the photo band and shows "Hardware photos withheld under NDA."
+    #                                            # (or give your own wording: "nda": "Photos withheld at the client's request.")
+    #     "context_title": "About the team",  # the toggle's label (defaults to "Background")
     #     "slug": "project-title",               # optional; set it to keep picture names fixed
     # },
     {
@@ -173,9 +176,10 @@ PROJECTS = [
             "I build the satellite geometry in AutoCAD and run finite-difference thermal simulations in Ansys Thermal Desktop.",
             "I run orbital cases to find the worst hot and cold conditions, then check each component against its temperature limits.",
             "I work with subsystem leads to fit thermal control features into their designs.",
-            "I presented the hot and cold cases at the satellite's CDR for the CSA. The satellite is now in assembly, integration and test, and is planned to launch on a SpaceX Falcon 9 into a sun-synchronous orbit.",
+            "I presented the hot and cold cases at the satellite's CDR for the CSA. The satellite is now in assembly, integration and test, and is planned to launch in 2027 on a SpaceX Falcon 9 into a sun-synchronous orbit.",
             "When Thermal Desktop froze on a read-only file, I traced it to a crashed acad.exe process that still held the file lock.",
         ],
+        "context_title": "About AlbertaSat and Ex-Alta 3",
         "context": Markup(
             "{} is the University of Alberta's student satellite team. Students design, build "
             "and test its satellites, and the team launched Alberta's first satellite, Ex-Alta 1, in 2017. "
@@ -191,6 +195,7 @@ PROJECTS = [
     {
         "slug": "ariel-test-jig",
         "title": "ARIEL test jigs and resonance check",
+        "nda": True,
         "short": "ARIEL test jigs",
         "cat": "Design",
         "org": "Blue Sky Spectroscopy",
@@ -207,6 +212,7 @@ PROJECTS = [
             "I drew the parts to ASME Y14.5-2018.",
             "The jigs hold ARIEL cryoharnesses and heatsinks during cryogenic tests.",
         ],
+        "context_title": "About the ARIEL mission",
         "context": Markup(
             "{} (Atmospheric Remote-sensing Infrared Exoplanet Large-survey) is ESA's mission "
             "to study the atmospheres of about a thousand planets orbiting other stars: what "
@@ -214,6 +220,7 @@ PROJECTS = [
             "in 2031 on Ariane 6 from Europe's Spaceport in French Guiana, into a halo orbit around "
             "Sun–Earth L2."
         ).format(_a("ARIEL", "ARIEL")),
+        "track": ("ariel", "Track ARIEL in the orbit view"),
         "captions": ["Jig CAD", "Mode shape", "Machined jig"],
         "model3d": True,
         "links": [("ARIEL at ESA", LINKS["ARIEL"])],
@@ -241,6 +248,7 @@ PROJECTS = [
     {
         "slug": "overpressure-valve",
         "title": "Vacuum-rated overpressure valve",
+        "nda": True,
         "short": "Overpressure valve",
         "cat": "Design",
         "org": "Blue Sky Spectroscopy",
@@ -261,6 +269,7 @@ PROJECTS = [
     {
         "slug": "cryostat-rewiring",
         "title": "Cryostat rewiring and leak testing",
+        "nda": True,
         "short": "Cryostat rewiring",
         "cat": "Test",
         "org": "Blue Sky Spectroscopy",
@@ -275,6 +284,7 @@ PROJECTS = [
             "I tested every signal channel for continuity before reassembly.",
             "I reassembled and modified the cryostat, then ran pump-down and helium leak tests.",
         ],
+        "track": ("ariel", "Track ARIEL in the orbit view"),
         "captions": ["Wiring schematic", "Channel map", "Reassembled cryostat"],
         "links": [("ARIEL at ESA", LINKS["ARIEL"])],
     },
@@ -456,8 +466,10 @@ LANGUAGES = [
     ("French", "learning, aiming for B1"),
 ]
 
+# (title, author, "now" or "next"): "now" books show under "Reading now", the rest under "Up next"
 READING = [
-    ("More Than My Share of It All", "Kelly Johnson"),
-    ("Skunk Works", "Ben Rich"),
-    ("Carrying the Fire", "Michael Collins"),
+    ("Skunk Works", "Ben Rich", "now"),
+    ("Cosmos", "Carl Sagan", "now"),
+    ("More Than My Share of It All", "Kelly Johnson", "next"),
+    ("Carrying the Fire", "Michael Collins", "next"),
 ]

@@ -5,43 +5,96 @@
   var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- mobile nav ---------- */
-  var burger = $("burger"), links = $("links");
-  if (burger && links) {
+  // named navLinks, not links: the skill map further down declares its own `links`, and `var` is
+  // function-scoped, so a shared name let the map overwrite the menu (menu clicks threw errors)
+  var burger = $("burger"), navLinks = $("links");
+  function closeMenu() {
+    navLinks.classList.remove("open");
+    burger.setAttribute("aria-expanded", "false");
+    burger.setAttribute("aria-label", "Open menu");
+  }
+  if (burger && navLinks) {
     burger.addEventListener("click", function () {
-      var open = links.classList.toggle("open");
+      var open = navLinks.classList.toggle("open");
       burger.setAttribute("aria-expanded", open ? "true" : "false");
       burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     });
-    links.addEventListener("click", function (e) {
-      if (e.target.tagName === "A") {
-        links.classList.remove("open");
-        burger.setAttribute("aria-expanded", "false");
-        burger.setAttribute("aria-label", "Open menu");
-      }
-    });
   }
 
-  /* ---------- highlight the section in view ---------- */
-  var spyTargets = [];
-  if (links) {
-    links.querySelectorAll("a").forEach(function (a) {
-      var href = a.getAttribute("href");
-      if (href.charAt(0) !== "#") { return; } // links to other pages, such as /orbits
-      var s = document.querySelector(href);
-      if (s) { spyTargets.push({ link: a, el: s }); }
+  /* ---------- highlight the section in view ----------
+     A section is "current" once its top passes a reading line just under the bar.
+     On wide screens the skill map sits beside the projects inside Work, so Skills lights up
+     only when you choose it from the menu, and stays lit until you scroll out of Work.
+     At the very bottom of the page the last link (Contact) lights up, since it can't reach the line. */
+  var spy = [], chosen = null, settling = false, settleTimer = null;
+  // after a menu click the page smooth-scrolls past other sections; hold the chosen link until it comes to rest
+  function startSettling() {
+    settling = true; clearTimeout(settleTimer);
+    settleTimer = setTimeout(function () { settling = false; paintSpy(); }, 1200);
+  }
+  if (navLinks) {
+    navLinks.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      var el = document.querySelector(a.getAttribute("href"));
+      if (el) { spy.push({ link: a, el: el, id: el.id }); }
     });
   }
-  if ("IntersectionObserver" in window && spyTargets.length) {
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { spyTargets.forEach(function (t) { t.link.classList.toggle("active", t.el === e.target); }); }
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    spyTargets.forEach(function (t) { spy.observe(t.el); });
-    // back in the hero, no section link should stay underlined
+  function mapBeside() { var m = $("skills"), w = $("work"); return m && w && window.innerWidth > 1100; }
+
+  // Wide screens: projects and the skill map share one card, so Work and Skills land on the same spot,
+  // with the whole card in view; Skills then makes the map glow briefly so the eye finds it.
+  // Returns true when it handled the jump (phones keep the normal anchor scroll).
+  function jumpToCard(id) {
+    if ((id !== "work" && id !== "skills") || !mapBeside()) { return false; }
+    var card = $("curtain"), navH = document.querySelector(".nav").getBoundingClientRect().bottom;
+    var room = window.innerHeight - navH, h = card.getBoundingClientRect().height;
+    var gap = Math.max(4, Math.min(20, (room - h) / 2));       // centre the card in the space below the bar
+    var y = card.getBoundingClientRect().top + window.scrollY - navH - gap;
+    window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
+    if (history.replaceState) { history.replaceState(null, "", "#" + id); }
+    if (id === "skills") {
+      var map = document.querySelector(".map");
+      map.classList.remove("flash"); void map.offsetWidth; map.classList.add("flash");
+    }
+    return true;
+  }
+  function currentSection() {
+    var navH = document.querySelector(".nav").getBoundingClientRect().bottom;
+    var line = navH + Math.min(160, window.innerHeight * 0.25);
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) { return spy.length ? spy[spy.length - 1].id : null; }
+    var cur = null;
+    spy.forEach(function (t) {
+      if (t.id === "skills" && mapBeside()) { return; }      // the map shares Work's row on wide screens
+      if (t.el.getBoundingClientRect().top <= line) { cur = t.id; }
+    });
+    return cur;
+  }
+  function paintSpy() {
+    var cur = currentSection();
+    if (settling && chosen) { cur = chosen; }
+    else if (chosen === "skills" && mapBeside() && cur === "work") { cur = "skills"; }
+    else if (chosen && cur !== chosen) { chosen = null; }
+    spy.forEach(function (t) {
+      var on = t.id === cur;
+      t.link.classList.toggle("active", on);
+      if (on) { t.link.setAttribute("aria-current", "true"); } else { t.link.removeAttribute("aria-current"); }
+    });
+  }
+  if (navLinks) {
+    navLinks.addEventListener("click", function (e) {
+      var a = e.target.closest("a"); if (!a) { return; }
+      var h = a.getAttribute("href");
+      if (h.charAt(0) === "#") { chosen = h.slice(1); startSettling(); if (jumpToCard(chosen)) { e.preventDefault(); } }
+      closeMenu();
+      requestAnimationFrame(paintSpy);
+    });
+    var ticking = false;
     window.addEventListener("scroll", function () {
-      if (window.scrollY < window.innerHeight * 0.4) { spyTargets.forEach(function (t) { t.link.classList.remove("active"); }); }
+      if (ticking) { return; } ticking = true;
+      requestAnimationFrame(function () { ticking = false; paintSpy(); });
+      if (settling) { clearTimeout(settleTimer); settleTimer = setTimeout(function () { settling = false; paintSpy(); }, 160); }
     }, { passive: true });
+    window.addEventListener("resize", paintSpy);
+    paintSpy();
   }
 
   /* ---------- orbit readout ---------- */
@@ -59,7 +112,7 @@
       setCollapsed(!open);
     });
     window.addEventListener("orbitselect", function () { setCollapsed(false); });
-    window.addEventListener("orbitfar", function () { if (window.innerWidth > 900) { pinnedOpen = false; setCollapsed(true); } });
+    // (switching to ARIEL used to collapse the readout here; it's compact now, so it stays as you left it)
     function onScroll() {
       var away = window.scrollY > window.innerHeight * 0.6;
       if (away && !pinnedOpen) { setCollapsed(true); }
@@ -69,6 +122,13 @@
     setCollapsed(true);
     onScroll();
   }
+  document.querySelectorAll('.page a[href^="#"], .hero a[href^="#"]').forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      chosen = a.getAttribute("href").slice(1); startSettling();
+      if (jumpToCard(chosen)) { e.preventDefault(); }
+      requestAnimationFrame(paintSpy);
+    });
+  });
   // "Track Ex-Alta 3": back to the top, and the orbit view follows that spacecraft
   document.querySelectorAll("[data-track]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -110,13 +170,72 @@
     });
   }
 
+  /* ---------- full-screen photo viewer ---------- */
+  var lb = $("lightbox"), lbState = null;
+  function lbShow() {
+    var sh = lbState.shots[lbState.i], img = lb.querySelector(".lb-img");
+    img.src = sh.src; img.alt = sh.alt;
+    lb.querySelector(".lb-text").textContent = sh.cap;
+    lb.querySelector(".lb-count").textContent = lbState.shots.length > 1 ? (lbState.i + 1) + " / " + lbState.shots.length : "";
+    lb.querySelector(".lb-prev").hidden = lb.querySelector(".lb-next").hidden = lbState.shots.length < 2;
+  }
+  function lbStep(d) {
+    if (!lbState || lbState.shots.length < 2) { return; }
+    lbState.i = (lbState.i + d + lbState.shots.length) % lbState.shots.length;
+    lbShow(); lbState.sync(lbState.i);     // keep the project's own gallery on the same photo
+  }
+  function openLightbox(shots, i, sync, opener) {
+    if (!lb) { return; }
+    lbState = { shots: shots, i: i, sync: sync, opener: opener };
+    lbShow(); lb.hidden = false;
+    document.documentElement.style.overflow = "hidden";   // no page scrolling behind the viewer
+    lb.querySelector(".lb-close").focus();
+  }
+  function closeLightbox() {
+    if (!lb || lb.hidden) { return; }
+    lb.hidden = true; document.documentElement.style.overflow = "";
+    if (lbState && lbState.opener) { lbState.opener.focus(); }
+    lbState = null;
+  }
+  if (lb) {
+    lb.querySelector(".lb-close").addEventListener("click", closeLightbox);
+    lb.querySelector(".lb-prev").addEventListener("click", function () { lbStep(-1); });
+    lb.querySelector(".lb-next").addEventListener("click", function () { lbStep(1); });
+    lb.addEventListener("click", function (e) { if (e.target === lb) { closeLightbox(); } });   // click the dark backdrop
+    document.addEventListener("keydown", function (e) {
+      if (lb.hidden) { return; }
+      if (e.key === "Escape") { closeLightbox(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); lbStep(1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); lbStep(-1); }
+      else if (e.key === "Tab") {                       // keep keyboard focus inside the viewer
+        var f = Array.prototype.filter.call(lb.querySelectorAll("button"), function (b) { return !b.hidden; });
+        var k = f.indexOf(document.activeElement);
+        e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+    var lbX = null;
+    lb.addEventListener("touchstart", function (e) { lbX = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener("touchend", function (e) {
+      if (lbX === null) { return; } var dx = e.changedTouches[0].clientX - lbX; lbX = null;
+      if (Math.abs(dx) > 50) { lbStep(dx < 0 ? 1 : -1); }
+    });
+  }
+
   /* ---------- image slider inside each project ---------- */
   function makeGallery(root) {
     var slides = Array.prototype.slice.call(root.querySelectorAll(".slide"));
     var dotsBox = root.querySelector(".dots");
-    var prev = root.querySelector(".prev"), next = root.querySelector(".next");
+    var prev = root.querySelector(".prev"), next = root.querySelector(".next"), count = root.querySelector(".g-count");
     var i = 0, dots = [];
     if (slides.length < 2) { prev.hidden = true; next.hidden = true; dotsBox.hidden = true; }
+    var shots = slides.map(function (s) {
+      var img = s.querySelector("img"), cap = s.querySelector("figcaption");
+      return img ? { src: img.currentSrc || img.src, alt: img.alt, cap: cap ? cap.textContent : "" } : null;
+    });
+    slides.forEach(function (s, k) {
+      var z = s.querySelector(".zoom");
+      if (z) { z.addEventListener("click", function () { openLightbox(shots.filter(Boolean), k, go, z); }); }
+    });
     slides.forEach(function (_, k) {
       var d = document.createElement("button");
       d.type = "button"; d.className = "dot"; d.setAttribute("aria-label", "Show image " + (k + 1));
@@ -131,6 +250,7 @@
         s.setAttribute("aria-hidden", k === i ? "false" : "true");
       });
       dots.forEach(function (d, k) { d.classList.toggle("on", k === i); d.setAttribute("aria-current", k === i ? "true" : "false"); });
+      if (count) { count.textContent = slides.length > 1 ? (i + 1) + " / " + slides.length : ""; }
     }
     prev.addEventListener("click", function () { go(i - 1); });
     next.addEventListener("click", function () { go(i + 1); });
@@ -227,7 +347,7 @@
     // arrow keys inside an open project page through its pictures
     document.addEventListener("keydown", function (e) {
       var open = curtain.querySelector(".panel.open");
-      if (!open || !open.contains(document.activeElement)) { return; }
+      if (!open || !open.contains(document.activeElement) || (lb && !lb.hidden)) { return; }
       var g = galleries[open.getAttribute("data-slug")];
       if (!g) { return; }
       if (e.key === "ArrowRight") { g.step(1); }
@@ -270,7 +390,9 @@
     var NS = "http://www.w3.org/2000/svg";
     // beside the project on wide screens the map is tall; stacked under it on narrower screens it is wide
     var wideMQ = window.matchMedia ? matchMedia("(min-width: 1101px)") : { matches: false };
-    function dims() { return wideMQ.matches ? [640, 760] : [1000, 640]; }
+    // wide screens: a near-square frame, so the drawing grows when the map widens on hover (it was
+    // height-limited before) while labels keep enough room; stacked under the project it's landscape
+    function dims() { return wideMQ.matches ? [680, 720] : [1000, 640]; }
     var VW = dims()[0], VH = dims()[1];
     svg.setAttribute("viewBox", "0 0 " + VW + " " + VH);
     svg.classList.toggle("tall", wideMQ.matches);
@@ -308,18 +430,28 @@
     // approximate label sizes so the layout keeps text from overlapping; the boxes below add
     // padding around each dot and label, so labels keep clear of neighbouring dots too
     nodes.forEach(function (n) {
-      n.lw = n.label.length * (n.type === "project" ? 7.6 : 6.7) * (wideMQ.matches ? 1.12 : 1);
+      n.lw = n.label.length * (n.type === "project" ? 7.6 : 6.7) * (wideMQ.matches ? 1.18 : 1);
     });
     // a skill's label sits right of its dot unless that would run past the edge of the map
-    function labelRight(n) { return n.x + n.r + 14 + n.lw < VW - 4; }
+    // A buffer zone stops a label near the edge from flipping sides back and forth as its dot
+    // moves a little (each flip changes its box and nudges the neighbours, which made the map bounce).
+    function labelRight(n) {
+      var room = VW - 4 - (n.x + n.r + 14 + n.lw);
+      if (n.right === undefined) { n.right = room > 0; }
+      else if (n.right && room < 0) { n.right = false; }        // never let a label overflow
+      else if (!n.right && room > 24) { n.right = true; }       // only come back with clear room
+      return n.right;
+    }
     function box(n) {
+      // padding is in frame units; the wide frame is drawn smaller, so it gets proportionally more
+      var k = wideMQ.matches ? 1.08 : 1;
       if (n.type === "project") {
         var hw = Math.max(n.r, n.lw / 2);
-        return { l: n.x - hw - 10, r: n.x + hw + 10, t: n.y - n.r - 8, b: n.y + n.r + 26 };
+        return { l: n.x - hw - 10 * k, r: n.x + hw + 10 * k, t: n.y - n.r - 8 * k, b: n.y + n.r + 26 * k };
       }
-      var right = labelRight(n);
-      return right ? { l: n.x - n.r - 8, r: n.x + n.r + 14 + n.lw, t: n.y - 15, b: n.y + 15 }
-                   : { l: n.x - n.r - 14 - n.lw, r: n.x + n.r + 8, t: n.y - 15, b: n.y + 15 };
+      var right = labelRight(n), v = 15 * k;
+      return right ? { l: n.x - n.r - 8 * k, r: n.x + n.r + 14 * k + n.lw, t: n.y - v, b: n.y + v }
+                   : { l: n.x - n.r - 14 * k - n.lw, r: n.x + n.r + 8 * k, t: n.y - v, b: n.y + v };
     }
     function tick(alpha) {
       var i, j, a, b, dx, dy, d2, d, f;
@@ -370,6 +502,9 @@
     nodes.forEach(function (n) {
       var g = document.createElementNS(NS, "g");
       g.setAttribute("class", "node " + n.type);
+      var hit = document.createElementNS(NS, "circle");     // invisible, wider ring: easier to hover, click and drag
+      hit.setAttribute("r", n.r + 9); hit.setAttribute("class", "hit");
+      g.appendChild(hit);
       var c = document.createElementNS(NS, "circle");
       c.setAttribute("r", n.r);
       var t = document.createElementNS(NS, "text");
@@ -409,11 +544,11 @@
     function reshape() {
       var d = dims();
       if (d[0] === VW && d[1] === VH) { return; }
-      nodes.forEach(function (n) { n.x *= d[0] / VW; n.y *= d[1] / VH; });
+      nodes.forEach(function (n) { n.x *= d[0] / VW; n.y *= d[1] / VH; n.right = undefined; });
       VW = d[0]; VH = d[1];
       svg.setAttribute("viewBox", "0 0 " + VW + " " + VH);
       svg.classList.toggle("tall", wideMQ.matches);
-      nodes.forEach(function (n) { n.lw = n.label.length * (n.type === "project" ? 7.6 : 6.7) * (wideMQ.matches ? 1.12 : 1); });
+      nodes.forEach(function (n) { n.lw = n.label.length * (n.type === "project" ? 7.6 : 6.7) * (wideMQ.matches ? 1.18 : 1); });
       for (var k = 0; k < 200; k++) { tick(0.5); }
       render();
     }
@@ -443,7 +578,7 @@
           var p = toView(e);
           var edgeD = n.type === "project" ? Math.max(30, n.lw / 2 + 8) : 30;
           n.x = Math.max(edgeD, Math.min(VW - edgeD, p.x)); n.y = Math.max(20, Math.min(VH - 20, p.y));
-          reheat(0.25); render();
+          reheat(0.12); render();
         }
       });
       n.el.addEventListener("pointerup", function () {
@@ -452,8 +587,9 @@
           if (n.type === "project") { state.pinned = null; openSlat(n.slug, true); showProject(); }
           else { pin(n.id); }
         }
+        var wasDrag = down.moved;
         dragged = null; down = null; svg.classList.remove("dragging");
-        reheat(0.15);
+        if (wasDrag) { reheat(0.08); }   // a plain click only highlights; it never moves the map
       });
     });
     svg.addEventListener("click", function (e) {
