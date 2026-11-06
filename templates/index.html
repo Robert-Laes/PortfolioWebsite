@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
-{# Real image if static/images/<base>.* exists, otherwise a labelled placeholder. #}
+{# Real image if static/images/<base>.* exists, otherwise a labelled placeholder.
+   The expected filename only shows while running the local debug server. #}
 {% macro media(base, caption) %}
   {% set url = img(base) %}
   {% if url %}
@@ -8,7 +9,7 @@
   {% else %}
     <div class="ph" role="img" aria-label="Image placeholder: {{ caption }}">
       <span class="ph-caption">{{ caption }}</span>
-      <span class="ph-file">static/images/{{ base }}.jpg</span>
+      {% if config.DEBUG %}<span class="ph-file">static/images/{{ base }}.jpg</span>{% endif %}
     </div>
   {% endif %}
 {% endmacro %}
@@ -20,205 +21,141 @@
 {% block body %}
 <canvas id="sky" aria-hidden="true"></canvas>
 
-<header class="nav" id="nav">
-  <div class="nav-inner">
-    <a class="brand" href="#top">Robert Laes</a>
-    <nav class="links" id="links" aria-label="Sections">
-      <a href="#work">Work</a>
-      <a href="#skills">Skills</a>
-      <a href="#experience">Experience</a>
-      <a href="#about">About</a>
-      <a href="#orbits">The orbits</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-    </button>
-  </div>
-</header>
+{% with home = True %}{% include "_nav.html" %}{% endwith %}
 
 <main id="main">
   <section class="hero" id="top">
     <div class="hero-text">
-      <h1 class="name">Robert<br>Laes</h1>
+      <h1 class="name" aria-label="Robert Laes">{# hand-kerned pairs: R-o, r-t, L-a; the --k values live on the letter after the gap #}<span aria-hidden="true">R<span class="k" style="--k:-0.02em">o</span>be<span class="k" style="--k:0.005em">r</span><span class="k" style="--k:-0.03em">t</span><br>L<span class="k" style="--k:-0.05em">a</span>es</span></h1>
       <p class="headline">{{ site.headline }}</p>
       <p class="lead">{{ site.intro }}</p>
+      <p class="open-to">{{ site.open_to }}</p>
       <div class="cta">
         <a class="btn primary" href="#work">See my work</a>
         <a class="btn" href="#contact">Get in touch</a>
         {% if resume_url %}<a class="btn" href="{{ resume_url }}" target="_blank" rel="noopener">Download resume</a>{% endif %}
       </div>
       <p class="hint">
-        Behind this page, the real Sun lights the real Earth. The ISS flies on its latest published orbit, beside three reference orbits, all at true scale.
-        Gold means sunlit and blue means in Earth's shadow.
-        Move your cursor to turn the view, click a spacecraft to track it, or <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>.
+        Behind this page: a live orbit simulation of two spacecraft I've worked on, lit by the real Sun and running 600× faster than real life.
+        Click a spacecraft, <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>, or <button class="linkish" type="button" data-zoom="sun">see the Sun view</button>.
       </p>
-      <p class="open-to">{{ site.open_to }}</p>
     </div>
     <div class="hero-space" aria-hidden="true"></div>
   </section>
 
-  <aside class="hud" id="hud" aria-label="Orbit simulation readout">
-    <div class="hud-top">
-      <button class="hud-arrow" id="hudPrev" type="button" aria-label="Track previous spacecraft">‹</button>
-      <div class="hud-title">
-        <span class="hud-k">Tracking</span>
-        <b id="hudName"></b>
-      </div>
-      <button class="hud-arrow" id="hudNext" type="button" aria-label="Track next spacecraft">›</button>
-      <button class="hud-toggle" id="hudToggle" type="button" aria-expanded="true" aria-controls="hudBody">Hide</button>
-    </div>
-    <p class="hud-mini" id="hudMini"></p>
-    <div class="hud-body" id="hudBody">
-      <p class="hud-desc" id="hudDesc"></p>
-      <dl class="hud-grid" id="gridOrbit">
-        <div><dt>Altitude</dt><dd id="hAlt">–</dd></div>
-        <div><dt>Speed</dt><dd id="hVel">–</dd></div>
-        <div><dt>Period</dt><dd id="hPer">–</dd></div>
-        <div><dt>Status</dt><dd id="hStatus">–</dd></div>
-        <div><dt>Beta angle</dt><dd id="hBeta">–</dd></div>
-        <div><dt>In eclipse</dt><dd id="hEcl">–</dd></div>
-        <div><dt title="Semi-major axis">a</dt><dd id="hA">–</dd></div>
-        <div><dt title="Eccentricity">e</dt><dd id="hE">–</dd></div>
-        <div><dt title="Inclination">i</dt><dd id="hI">–</dd></div>
-        <div><dt title="Right ascension of the ascending node">Ω</dt><dd id="hRaan">–</dd></div>
-        <div><dt title="Argument of perigee">ω</dt><dd id="hArgp">–</dd></div>
-        <div><dt title="True anomaly">ν</dt><dd id="hNu">–</dd></div>
-        <div><dt>Node drift</dt><dd id="hNode">–</dd></div>
-        <div><dt>Perigee drift</dt><dd id="hApse">–</dd></div>
-      </dl>
-      <dl class="hud-grid l2" id="gridL2" hidden>
-        <div><dt>From Earth</dt><dd id="hDist">–</dd></div>
-        <div><dt>From L2 point</dt><dd id="hL2">–</dd></div>
-        <div><dt>L2 from Earth</dt><dd id="hL2Dist">–</dd></div>
-        <div><dt>Sun–craft–Earth angle</dt><dd id="hSSE">–</dd></div>
-        <div><dt>Launch</dt><dd>2029, Ariane 6 (planned)</dd></div>
-      </dl>
-      <div class="seg" role="group" aria-label="View">
-        <span>View</span>
-        <button type="button" data-view="near">Earth orbits</button>
-        <button type="button" data-view="far">Out to L2</button>
-      </div>
-      <div class="seg" role="group" aria-label="Simulation speed">
-        <span>Time</span>
-        <button type="button" data-warp="live">Live</button>
-        <button type="button" data-warp="60">60×</button>
-        <button type="button" data-warp="600">600×</button>
-        <button type="button" data-warp="3600">3600×</button>
-      </div>
-      <p class="hud-time" id="hudTime"></p>
-      <p class="hud-note"><a href="#orbits">How this works</a></p>
-    </div>
-  </aside>
+  {% include "_hud.html" %}
 
   <div class="page">
-    <!-- Work: the curtain -->
+    <!-- Work: a strip of project tabs over one wide panel -->
     <section class="section" id="work">
       <header class="sec-head">
         <h2>Selected work</h2>
-        <p class="sec-sub">Pick a panel to open it. Each project lists the skills it used, and you can click one to see where else I used it.</p>
+        <p class="sec-sub">Pick a project from the strip or straight from the map. The map joins each project to the skills it used, so click a skill to light up every project where I used it.</p>
       </header>
 
-      <div class="curtain" id="curtain">
-        {% for p in projects %}
-        {% set cover = img(p.slug ~ "-1") %}
-        <section class="slat{{ ' open' if loop.first }}" data-slug="{{ p.slug }}" data-skills="{{ p.skills|join(' ') }}" id="p-{{ p.slug }}">
-          <button class="slat-tab" type="button" id="tab-{{ p.slug }}" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="panel-{{ p.slug }}"{% if cover %} style="background-image: linear-gradient(rgba(6,9,20,0.72), rgba(6,9,20,0.86)), url('{{ cover }}')"{% endif %}>
-            <span class="slat-cat">{{ p.cat }}</span>
-            <span class="slat-title">{{ p.title }}</span>
-          </button>
-          <div class="slat-panel" id="panel-{{ p.slug }}" role="region" aria-labelledby="tab-{{ p.slug }}"{% if not loop.first %} inert{% endif %}>
-            <div class="drape l" aria-hidden="true"></div>
-            <div class="drape r" aria-hidden="true"></div>
-            <div class="slat-inner">
+      <div class="work" id="curtain">
+        <div class="strip">
+          <button class="strip-btn prev" type="button" aria-label="Previous project">‹</button>
+          <div class="tabs" role="tablist" aria-label="Projects">
+            {% for p in projects %}
+            {% set cover = img(p.slug ~ "-1") %}
+            <button class="tab{{ ' open' if loop.first }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" data-skills="{{ p.skills|join(' ') }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}"{% if cover %} style="background-image: linear-gradient(rgba(6,9,20,0.7), rgba(6,9,20,0.88)), url('{{ cover }}')"{% endif %}>
+              <span class="tab-cat">{{ p.cat }}</span>
+              <span class="tab-title">{{ p.short }}</span>
+            </button>
+            {% endfor %}
+          </div>
+          <button class="strip-btn next" type="button" aria-label="Next project">›</button>
+        </div>
+
+        <div class="work-body">
+        <div class="stage">
+          {% for p in projects %}
+          <section class="panel{{ ' open' if loop.first }}" id="p-{{ p.slug }}" data-slug="{{ p.slug }}" role="tabpanel" aria-labelledby="tab-{{ p.slug }}"{% if not loop.first %} hidden{% endif %}>
+            {# Only real pictures become slides. With none yet, visitors see a text-only panel;
+               running locally (debug), a drawing-style plate shows which files to add. #}
+            {% set shots = [] %}
+            {% for cap in p.captions %}{% set url = img(p.slug ~ "-" ~ loop.index) %}{% if url %}{% set _ = shots.append((url, cap)) %}{% endif %}{% endfor %}
+            {% set show_media = shots or config.DEBUG %}
+            <div class="panel-inner{{ '' if show_media else ' no-media' }}">
+              {% if show_media %}
               <div class="gallery" aria-roledescription="carousel" aria-label="{{ p.title }} images">
                 <div class="slides">
-                  {% for cap in p.captions %}
+                  {% for url, cap in shots %}
                   <figure class="slide{{ ' active' if loop.first }}">
-                    {{ media(p.slug ~ "-" ~ loop.index, cap) }}
+                    <img src="{{ url }}" alt="{{ cap }}" loading="lazy">
                     <figcaption>{{ cap }}</figcaption>
                   </figure>
-                  {% endfor %}
-                  {% if p.model3d %}
-                  <figure class="slide">
-                    <div class="ph model3d" role="img" aria-label="Interactive 3D model, coming soon">
-                      <div class="cube" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                      <span class="ph-caption">Interactive 3D model</span>
-                      <span class="ph-file">Coming soon</span>
+                  {% else %}
+                  <figure class="slide active">
+                    <div class="ph plate" role="img" aria-label="{{ p.title }}, pictures to come">
+                      <dl class="title-block">
+                        <div class="tb-title"><dt>Title</dt><dd>{{ p.title }}</dd></div>
+                        {% if p.org %}<div><dt>Org</dt><dd>{{ p.org }}</dd></div>{% endif %}
+                        <div{% if not p.org %} class="tb-wide"{% endif %}><dt>Type</dt><dd>{{ p.cat }}</dd></div>
+                        {% if config.DEBUG %}<div class="tb-file"><dt>Add</dt><dd>static/images/{{ p.slug }}-1.jpg to -{{ p.captions|length }}.jpg</dd></div>{% endif %}
+                      </dl>
                     </div>
-                    <figcaption>3D model viewer, coming soon</figcaption>
                   </figure>
-                  {% endif %}
+                  {% endfor %}
                 </div>
                 <button class="g-btn prev" type="button" aria-label="Previous image">‹</button>
                 <button class="g-btn next" type="button" aria-label="Next image">›</button>
                 <div class="dots" aria-label="Choose image"></div>
               </div>
+              {% endif %}
               <div class="info">
-                <p class="card-meta">{{ p.org }}, {{ p.role }}</p>
+                {% set org = '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>'|format(links[p.org], p.org|e)|safe if links.get(p.org) else p.org %}
+                {% set meta = [org, p.role|e]|select|join(", ") %}{% if meta or dates_by_org.get(p.org) %}<p class="card-meta">{{ meta|safe }}{% if dates_by_org.get(p.org) %}<span class="dim">{{ ", " if meta }}{{ dates_by_org[p.org] }}</span>{% endif %}</p>{% endif %}
                 <h3 class="detail-title">{{ p.title }}</h3>
-                <p class="detail-blurb">{{ p.blurb }}</p>
+                {% if p.blurb %}<p class="detail-blurb">{{ p.blurb }}</p>{% endif %}
+                {% if p.context %}<p class="context">{{ p.context }}</p>{% endif %}
                 {% if p.math %}{{ p.math }}{% endif %}
-                <ul class="detail-list">{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+                {% if p.bullets %}<ul class="detail-list">{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
                 {% if p.status %}<p class="status">{{ p.status }}</p>{% endif %}
                 <div class="skill-chips" aria-label="Skills used">
                   {% for sid in p.skills %}<button type="button" class="skill-chip" data-skill="{{ sid }}">{{ skills_by_id[sid].name }}</button>{% endfor %}
                 </div>
-                {% if p.link %}<p><a class="btn" href="{{ p.link[1] }}" target="_blank" rel="noopener noreferrer">{{ p.link[0] }}</a></p>{% endif %}
+                {% if p.track or p.links %}<div class="panel-actions">
+                  {% if p.track %}<button class="btn" type="button" data-track="{{ p.track[0] }}">{{ p.track[1] }}</button>{% endif %}
+                  {% for text, url in p.links %}<a class="btn" href="{{ url }}"{% if url.startswith('http') %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ text }} <span aria-hidden="true">↗</span></a>{% endfor %}
+                </div>{% endif %}
               </div>
             </div>
-          </div>
-        </section>
-        {% endfor %}
-      </div>
-    </section>
-
-    <!-- Skills: the map -->
-    <section class="section" id="skills">
-      <header class="sec-head">
-        <h2>Skill map</h2>
-        <p class="sec-sub">Each line joins a skill to a project where I used it. Hover a point to trace its links, click to pin it, and drag points to rearrange the map. The project you open above lights up here too.</p>
-      </header>
-      <div class="graph-wrap">
-        <div class="graph-box">
-          <svg id="graph" viewBox="0 0 1000 640" role="img" aria-labelledby="graphTitle graphDesc">
-            <title id="graphTitle">Map of projects and the skills they used</title>
-            <desc id="graphDesc">Gold points are projects and blue points are skills. The panel beside the map lists the same links.</desc>
-          </svg>
-          <p class="graph-legend"><span class="dot-gold"></span>Project <span class="dot-frost"></span>Skill</p>
+          </section>
+          {% endfor %}
         </div>
-        <aside class="graph-panel" aria-label="Skill details">
-          <div id="panelContext" aria-live="polite"></div>
-          <h3 class="panel-h">All skills</h3>
+
+        <!-- the skill map sits beside the open project, like a note next to its graph view -->
+        <div class="map" id="skills">
+          <div class="map-head">
+            <h3>Skill map</h3>
+            <p class="graph-legend"><span class="dot-gold"></span>Project <span class="dot-frost"></span>Skill</p>
+          </div>
+          <div class="map-context" id="panelContext" aria-live="polite"></div>
+          <div class="graph-box">
+            <svg id="graph" viewBox="0 0 1000 640" role="img" aria-labelledby="graphTitle graphDesc">
+              <title id="graphTitle">Map of projects and the skills they used</title>
+              <desc id="graphDesc">Gold points are projects and blue points are skills. The list of all skills below the projects gives the same links as text.</desc>
+            </svg>
+          </div>
+          <p class="map-hint">Hover a point to trace its links, click to pin it, drag to move it.</p>
+        </div>
+        </div>
+      </div>
+
+      <details class="skill-index">
+        <summary>All skills, by group</summary>
+        <div class="skill-groups">
           {% for group, items in skill_groups %}
           <div class="panel-group">
             <p class="panel-g">{{ group }}</p>
             <ul>{% for s in items %}<li><button type="button" class="skill-link" data-skill="{{ s.id }}">{{ s.name }}</button></li>{% endfor %}</ul>
           </div>
           {% endfor %}
-        </aside>
-      </div>
+        </div>
+      </details>
       <script type="application/json" id="graphData">{{ graph|tojson }}</script>
-    </section>
-
-    <!-- Experience -->
-    <section class="section" id="experience">
-      <header class="sec-head"><h2>Experience</h2></header>
-      <ol class="log">
-        {% for e in experience %}
-        <li>
-          <div class="log-when">
-            <span>{{ e.dates }}</span>
-            {% if e.place %}<span class="dim">{{ e.place }}</span>{% endif %}
-          </div>
-          <div class="log-what">
-            <h3>{{ e.role }}</h3>
-            <p class="org">{{ e.org }}</p>
-            <ul>{% for b in e.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
-          </div>
-        </li>
-        {% endfor %}
-      </ol>
     </section>
 
     <!-- Education -->
@@ -229,11 +166,18 @@
           <h3>{{ education.school }}</h3>
           <p>{{ education.program }}, {{ education.place }}</p>
           <p class="gpa">GPA {{ education.gpa.split(' / ')[0] }} out of {{ education.gpa.split(' / ')[1] }}</p>
-          <ul class="plain">{% for d in education.details %}<li>{{ d }}</li>{% endfor %}</ul>
+          {% if education.awards %}<h4 class="edu-h">Awards</h4>
+          <ul class="plain">{% for d in education.awards %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+          {% if education.certifications %}<h4 class="edu-h">Certifications</h4>
+          <ul class="plain">{% for d in education.certifications %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
         </div>
         <div>
-          <h3>Relevant courses</h3>
+          <h3>Coursework</h3>
           <ul class="course-list">{% for c in education.coursework %}<li>{{ c }}</li>{% endfor %}</ul>
+          {% if education.next_term %}
+          <h3 class="next-term">Next term, winter 2027</h3>
+          <ul class="course-list">{% for c in education.next_term %}<li>{{ c }}</li>{% endfor %}</ul>
+          {% endif %}
         </div>
       </div>
     </section>
@@ -241,8 +185,9 @@
     <!-- About -->
     <section class="section" id="about">
       <header class="sec-head"><h2>About me</h2></header>
-      <div class="about">
-        <div class="portrait">{{ media("portrait", "Portrait of Robert Laes") }}</div>
+      {% set has_portrait = img("portrait") %}
+      <div class="about{{ '' if (has_portrait or config.DEBUG) else ' no-portrait' }}">
+        {% if has_portrait or config.DEBUG %}<div class="portrait">{{ media("portrait", "Portrait of Robert Laes") }}</div>{% endif %}
         <div class="about-text">
           {% for para in site.about %}<p>{{ para }}</p>{% endfor %}
           <div class="about-lists">
@@ -263,83 +208,6 @@
       </div>
     </section>
 
-    <!-- The orbits -->
-    <section class="section" id="orbits">
-      <header class="sec-head">
-        <h2>The orbits behind this page</h2>
-        <p class="sec-sub">The background runs a physics simulation, not a looping animation. The code that draws each orbit also computes every number below.</p>
-      </header>
-
-      <div class="table-wrap">
-        <table class="orbits-table">
-          <thead>
-            <tr><th scope="col">Orbit</th><th scope="col">Altitude</th><th scope="col">Semi-major axis</th><th scope="col">Inclination</th><th scope="col">Period</th><th scope="col">Node drift</th><th scope="col">Perigee drift</th></tr>
-          </thead>
-          <tbody>
-            {% for id, label in [("iss", "ISS"), ("sso", "Sun-synchronous"), ("mol", "Molniya"), ("geo", "Geostationary")] %}
-            <tr>
-              <th scope="row">{{ label }}</th>
-              {% for f in ["alt", "a", "inc", "per", "node", "apse"] %}<td data-orb="{{ id }}" data-f="{{ f }}">–</td>{% endfor %}
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="eqs">
-        <figure class="eq">
-          <math display="block"><mi>M</mi><mo>=</mo><mi>E</mi><mo>−</mo><mi>e</mi>{{ SP }}<mi>sin</mi>{{ SP }}<mi>E</mi><mo>,</mo><mspace width="1em"></mspace><mi>n</mi><mo>=</mo><msqrt><mfrac><mi>μ</mi><msup><mi>a</mi><mn>3</mn></msup></mfrac></msqrt></math>
-          <figcaption>Each frame, the mean anomaly <math><mi>M</mi></math> grows at the mean motion <math><mi>n</mi></math>. Newton's method then solves Kepler's equation for the eccentric anomaly <math><mi>E</mi></math>, which places the spacecraft on its ellipse. That's why the Molniya spacecraft races through perigee and crawls at apogee.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><msup><mi>v</mi><mn>2</mn></msup><mo>=</mo><mi>μ</mi><mrow>{{ LP }}<mfrac><mn>2</mn><mi>r</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><mi>a</mi></mfrac>{{ RP }}</mrow></math>
-          <figcaption>The vis-viva equation gives the speed in the readout, where <math><mi>r</mi></math> is the distance from Earth's centre.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><mover><mi>Ω</mi><mo>˙</mo></mover><mo>=</mo><mo>−</mo><mfrac><mn>3</mn><mn>2</mn></mfrac><mi>n</mi>{{ SP }}<msub><mi>J</mi><mn>2</mn></msub><msup><mrow>{{ LP }}<mfrac><msub><mi>R</mi><mo>⊕</mo></msub><mi>p</mi></mfrac>{{ RP }}</mrow><mn>2</mn></msup>{{ SP }}<mi>cos</mi>{{ SP }}<mi>i</mi></math>
-          <math display="block"><mover><mi>ω</mi><mo>˙</mo></mover><mo>=</mo><mfrac><mn>3</mn><mn>4</mn></mfrac><mi>n</mi>{{ SP }}<msub><mi>J</mi><mn>2</mn></msub><msup><mrow>{{ LP }}<mfrac><msub><mi>R</mi><mo>⊕</mo></msub><mi>p</mi></mfrac>{{ RP }}</mrow><mn>2</mn></msup><mrow>{{ LP }}<mn>5</mn><msup><mi>cos</mi><mn>2</mn></msup>{{ SP }}<mi>i</mi><mo>−</mo><mn>1</mn>{{ RP }}</mrow></math>
-          <figcaption>Earth's equatorial bulge, the <math><msub><mi>J</mi><mn>2</mn></msub></math> term, turns each orbit plane and swings its perigee, with <math><mi>p</mi><mo>=</mo><mi>a</mi><mrow>{{ LP }}<mn>1</mn><mo>−</mo><msup><mi>e</mi><mn>2</mn></msup>{{ RP }}</mrow></math>. The code solves the first equation for the tilt that turns the sun-synchronous plane once a year. The Molniya orbit sits where the second equation is zero, at <math><mi>i</mi><mo>=</mo><msup><mi>cos</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>{{ SP }}<msqrt><mn>1</mn><mo>/</mo><mn>5</mn></msqrt></math>, so its apogee stays in the north.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><mi>n</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi><mi>N</mi></mrow><mrow><mn>86400</mn><mspace width="0.2em"></mspace><mtext>s</mtext></mrow></mfrac><mo>,</mo><mspace width="1em"></mspace><mi>a</mi><mo>=</mo><mroot><mfrac><mi>μ</mi><msup><mi>n</mi><mn>2</mn></msup></mfrac><mn>3</mn></mroot></math>
-          <figcaption>The Flask server fetches the ISS's latest elements from CelesTrak, where <math><mi>N</mi></math> is the mean motion in revolutions per day. The page propagates them with Kepler and <math><msub><mi>J</mi><mn>2</mn></msub></math> instead of SGP4 and ignores drag. Expect the drawn ISS to sit tens of kilometres from its true position near the element epoch, and further as the elements age. Press Live in the readout to run at real time.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><msub><mi>a</mi><mtext>GEO</mtext></msub><mo>=</mo><mroot><mfrac><mi>μ</mi><msubsup><mi>ω</mi><mo>⊕</mo><mn>2</mn></msubsup></mfrac><mn>3</mn></mroot></math>
-          <figcaption>Matching the mean motion to Earth's sidereal rotation rate gives the geostationary radius. Earth turns by Greenwich mean sidereal time, so the geostationary spacecraft stays over Edmonton's meridian while the globe turns under the others.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><mi>𝐫</mi><mo>·</mo><mover><mi>𝐬</mi><mo>^</mo></mover><mo>&lt;</mo><mn>0</mn><mspace width="0.6em"></mspace><mtext>and</mtext><mspace width="0.6em"></mspace><mrow><mo>‖</mo><mi>𝐫</mi><mo>−</mo><mrow>{{ LP }}<mi>𝐫</mi><mo>·</mo><mover><mi>𝐬</mi><mo>^</mo></mover>{{ RP }}</mrow><mover><mi>𝐬</mi><mo>^</mo></mover><mo>‖</mo></mrow><mo>&lt;</mo><msub><mi>R</mi><mo>⊕</mo></msub></math>
-          <figcaption>A spacecraft at <math><mi>𝐫</mi></math> is in eclipse when it's on the night side and inside Earth's cylindrical shadow along the Sun direction <math><mover><mi>𝐬</mi><mo>^</mo></mover></math>. This test colours each orbit gold or blue and sets the eclipse fraction in the readout.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><mi>β</mi><mo>=</mo><msup><mi>sin</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>{{ SP }}<mrow>{{ LP }}<mover><mi>𝐡</mi><mo>^</mo></mover><mo>·</mo><mover><mi>𝐬</mi><mo>^</mo></mover>{{ RP }}</mrow></math>
-          <figcaption>The beta angle between the orbit plane and the Sun, where <math><mover><mi>𝐡</mi><mo>^</mo></mover></math> is the orbit normal, sets how long a spacecraft spends in shadow. It's one of the first numbers I check when I size hot and cold cases.</figcaption>
-        </figure>
-
-        <figure class="eq">
-          <math display="block"><msup><mi>γ</mi><mn>5</mn></msup><mo>+</mo><mrow>{{ LP }}<mn>3</mn><mo>−</mo><mi>ρ</mi>{{ RP }}</mrow><msup><mi>γ</mi><mn>4</mn></msup><mo>+</mo><mrow>{{ LP }}<mn>3</mn><mo>−</mo><mn>2</mn><mi>ρ</mi>{{ RP }}</mrow><msup><mi>γ</mi><mn>3</mn></msup><mo>−</mo><mi>ρ</mi><msup><mi>γ</mi><mn>2</mn></msup><mo>−</mo><mn>2</mn><mi>ρ</mi><mi>γ</mi><mo>−</mo><mi>ρ</mi><mo>=</mo><mn>0</mn></math>
-          <figcaption>L2 sits a fraction <math><mi>γ</mi></math> of the Sun–Earth distance beyond Earth. With the mass ratio <math><mi>ρ</mi><mo>≈</mo><mn>3.04</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></math> of the Earth and Moon to the whole system, Newton's method puts L2 <span data-l2="dist">about 1.5 million km</span> out today. ARIEL's halo around it is illustrative. I sized it so the Sun–spacecraft–Earth angle reaches about 30°, as ESA describes for the planned orbit.</figcaption>
-        </figure>
-      </div>
-
-      <p class="constants">
-        Constants:
-        <math><mi>μ</mi><mo>=</mo><mn>398600.4418</mn><mspace width="0.2em"></mspace><msup><mtext>km</mtext><mn>3</mn></msup><mo>/</mo><msup><mtext>s</mtext><mn>2</mn></msup></math>,
-        <math><msub><mi>R</mi><mo>⊕</mo></msub><mo>=</mo><mn>6378.137</mn><mspace width="0.2em"></mspace><mtext>km</mtext></math>,
-        <math><msub><mi>J</mi><mn>2</mn></msub><mo>=</mo><mn>1.08263</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup></math>,
-        <math><msub><mi>ω</mi><mo>⊕</mo></msub><mo>=</mo><mn>7.292115</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><mspace width="0.2em"></mspace><mtext>rad/s</mtext></math>.
-        The Sun's position and distance and the Moon's position use the Astronomical Almanac's low-precision formulas. They're good to about 0.01° for the Sun and roughly a degree for the Moon.
-        The model leaves out drag, the Moon's and Sun's pull on Earth orbits, and the soft edge of Earth's shadow.
-      </p>
-    </section>
-
     <!-- Contact -->
     <section class="section contact" id="contact">
       <header class="sec-head">
@@ -355,7 +223,12 @@
 
     <footer class="footer">
       <span>© {{ year }} {{ site.name }}</span>
-      <span>Built with Flask. <a href="{{ site.repo }}" target="_blank" rel="noopener noreferrer">Source on GitHub</a></span>
+      <span class="foot-links">
+        {% if site.email %}<a href="mailto:{{ site.email }}">Email</a>{% endif %}
+        {% if site.linkedin %}<a href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
+        <a href="/orbits">How the orbit simulation works</a>
+        <a href="{{ site.repo }}" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+      </span>
     </footer>
   </div>
 </main>

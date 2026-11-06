@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}How the orbit simulation works, Robert Laes{% endblock %}
+
+{# MathML spacing helpers used by the equations below #}
+{% set SP %}<mspace width="0.17em"></mspace>{% endset %}
+{% set LP %}<mo lspace="0" rspace="0">(</mo>{% endset %}
+{% set RP %}<mo lspace="0" rspace="0">)</mo>{% endset %}
+
+{% block body %}
+<canvas id="sky" aria-hidden="true"></canvas>
+{% with home = False %}{% include "_nav.html" %}{% endwith %}
+
+<main id="main">
+  <section class="hero orbits-hero" id="top">
+    <div class="hero-text">
+      <h1 class="page-title">The orbits behind my portfolio</h1>
+      <p class="lead">The background of my portfolio runs a physics simulation, not a looping animation. It shows two spacecraft I've worked on: <a href="{{ links['Ex-Alta 3'] }}" target="_blank" rel="noopener noreferrer">AlbertaSat's Ex-Alta 3</a>, whose thermal model my team builds, and <a href="{{ links['ARIEL'] }}" target="_blank" rel="noopener noreferrer">ESA's ARIEL</a>, whose test hardware I made at Blue Sky Spectroscopy. The real Sun lights the real Earth. This page shows what the code computes and the equations it uses.</p>
+      <p class="hint">
+        Gold is sunlit, blue is in Earth's shadow. Time runs 600× faster than real life; the readout lets you change that. Move your cursor to turn the view, click a spacecraft to track it, <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>, or <button class="linkish" type="button" data-zoom="sun">see the Sun, Earth and ARIEL together</button>.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="/">Back to the portfolio</a>
+        <a class="btn" href="{{ site.repo }}" target="_blank" rel="noopener noreferrer">Read the code</a>
+      </div>
+    </div>
+    <div class="hero-space" aria-hidden="true"></div>
+  </section>
+
+  {% include "_hud.html" %}
+
+  <div class="page">
+    <!-- The numbers and the equations behind them -->
+    <section class="section" id="orbits">
+      <header class="sec-head">
+        <h2>The numbers</h2>
+        <p class="sec-sub">The code that draws each orbit also computes every number below, live in your browser.</p>
+      </header>
+
+      <div class="specs">
+        <article class="spec">
+          <h3>Ex-Alta 3 <span class="dim">planned orbit</span></h3>
+          <p class="spec-sub"><a href="{{ links['Ex-Alta 3'] }}" target="_blank" rel="noopener noreferrer">AlbertaSat</a>'s student-built 3U CubeSat, on a Falcon 9 rideshare into a sun-synchronous orbit</p>
+          <dl>
+            <div><dt>Altitude</dt><dd data-orb="ex3" data-f="alt">–</dd></div>
+            <div><dt>Semi-major axis</dt><dd data-orb="ex3" data-f="a">–</dd></div>
+            <div><dt>Inclination, solved from J2</dt><dd data-orb="ex3" data-f="inc">–</dd></div>
+            <div><dt>Period</dt><dd data-orb="ex3" data-f="per">–</dd></div>
+            <div><dt>Node drift</dt><dd data-orb="ex3" data-f="node">–</dd></div>
+            <div><dt>Plane turns</dt><dd data-orb="ex3" data-f="year">–</dd></div>
+            <div><dt>Perigee drift</dt><dd data-orb="ex3" data-f="apse">–</dd></div>
+            <div><dt>Beta angle</dt><dd data-orb="ex3" data-f="beta">–</dd></div>
+            <div><dt>Time in Earth's shadow</dt><dd data-orb="ex3" data-f="ecl">–</dd></div>
+          </dl>
+          <p class="spec-note">515 km is the lower drop-off altitude on recent Transporter rideshares. The 12:00 orbit plane is my choice until the launch is set.</p>
+        </article>
+        <article class="spec">
+          <h3>ARIEL <span class="dim">at Sun–Earth L2</span></h3>
+          <p class="spec-sub"><a href="{{ links['ARIEL'] }}" target="_blank" rel="noopener noreferrer">ESA's Atmospheric Remote-sensing Infrared Exoplanet Large-survey</a>: it will study the atmospheres of about a thousand planets orbiting other stars</p>
+          <dl>
+            <div><dt>L2 from Earth, today</dt><dd data-l2="dist">–</dd></div>
+            <div><dt>γ, fraction of the Sun–Earth distance</dt><dd data-l2="gamma">–</dd></div>
+            <div><dt>Halo amplitudes, x × y × z</dt><dd data-l2="halo">–</dd></div>
+            <div><dt>Halo period</dt><dd data-l2="period">–</dd></div>
+            <div><dt>Sun–spacecraft–Earth angle</dt><dd data-l2="sse">–</dd></div>
+            <div><dt>Eclipses</dt><dd>None</dd></div>
+            <div><dt>Launch, planned</dt><dd>2031, Ariane 6, French Guiana</dd></div>
+          </dl>
+          <p class="spec-note">The halo is illustrative. ESA plans a large-amplitude, eclipse-free orbit where the angle can reach 30° or more, within a 45° limit.</p>
+        </article>
+      </div>
+
+      <div class="eqs">
+        <figure class="eq">
+          <math display="block"><mi>M</mi><mo>=</mo><mi>E</mi><mo>−</mo><mi>e</mi>{{ SP }}<mi>sin</mi>{{ SP }}<mi>E</mi><mo>,</mo><mspace width="1em"></mspace><mi>n</mi><mo>=</mo><msqrt><mfrac><mi>μ</mi><msup><mi>a</mi><mn>3</mn></msup></mfrac></msqrt></math>
+          <figcaption>Each frame, the mean anomaly <math><mi>M</mi></math> grows at the mean motion <math><mi>n</mi></math>. Newton's method then solves Kepler's equation for the eccentric anomaly <math><mi>E</mi></math>, which places the spacecraft on its ellipse. Ex-Alta 3's orbit is nearly circular, so its speed barely changes, but the same solver handles any ellipse.</figcaption>
+        </figure>
+
+        <figure class="eq">
+          <math display="block"><msup><mi>v</mi><mn>2</mn></msup><mo>=</mo><mi>μ</mi><mrow>{{ LP }}<mfrac><mn>2</mn><mi>r</mi></mfrac><mo>−</mo><mfrac><mn>1</mn><mi>a</mi></mfrac>{{ RP }}</mrow></math>
+          <figcaption>The vis-viva equation gives the speed in the readout, where <math><mi>r</mi></math> is the distance from Earth's centre.</figcaption>
+        </figure>
+
+        <figure class="eq">
+          <math display="block"><mover><mi>Ω</mi><mo>˙</mo></mover><mo>=</mo><mo>−</mo><mfrac><mn>3</mn><mn>2</mn></mfrac><mi>n</mi>{{ SP }}<msub><mi>J</mi><mn>2</mn></msub><msup><mrow>{{ LP }}<mfrac><msub><mi>R</mi><mo>⊕</mo></msub><mi>p</mi></mfrac>{{ RP }}</mrow><mn>2</mn></msup>{{ SP }}<mi>cos</mi>{{ SP }}<mi>i</mi></math>
+          <math display="block"><mover><mi>ω</mi><mo>˙</mo></mover><mo>=</mo><mfrac><mn>3</mn><mn>4</mn></mfrac><mi>n</mi>{{ SP }}<msub><mi>J</mi><mn>2</mn></msub><msup><mrow>{{ LP }}<mfrac><msub><mi>R</mi><mo>⊕</mo></msub><mi>p</mi></mfrac>{{ RP }}</mrow><mn>2</mn></msup><mrow>{{ LP }}<mn>5</mn><msup><mi>cos</mi><mn>2</mn></msup>{{ SP }}<mi>i</mi><mo>−</mo><mn>1</mn>{{ RP }}</mrow></math>
+          <figcaption>Earth's equatorial bulge, the <math><msub><mi>J</mi><mn>2</mn></msub></math> term, turns each orbit plane and swings its perigee, with <math><mi>p</mi><mo>=</mo><mi>a</mi><mrow>{{ LP }}<mn>1</mn><mo>−</mo><msup><mi>e</mi><mn>2</mn></msup>{{ RP }}</mrow></math>. The code solves the first equation for the tilt that turns Ex-Alta 3's orbit plane once a year, in step with the Sun: about 97.5° at 515 km. That keeps the Sun at the same angle to the orbit all year, which makes the thermal environment repeatable.</figcaption>
+        </figure>
+
+        <figure class="eq">
+          <math display="block"><mi>𝐫</mi><mo>·</mo><mover><mi>𝐬</mi><mo>^</mo></mover><mo>&lt;</mo><mn>0</mn><mspace width="0.6em"></mspace><mtext>and</mtext><mspace width="0.6em"></mspace><mrow><mo>‖</mo><mi>𝐫</mi><mo>−</mo><mrow>{{ LP }}<mi>𝐫</mi><mo>·</mo><mover><mi>𝐬</mi><mo>^</mo></mover>{{ RP }}</mrow><mover><mi>𝐬</mi><mo>^</mo></mover><mo>‖</mo></mrow><mo>&lt;</mo><msub><mi>R</mi><mo>⊕</mo></msub></math>
+          <figcaption>A spacecraft at <math><mi>𝐫</mi></math> is in eclipse when it's on the night side and inside Earth's cylindrical shadow along the Sun direction <math><mover><mi>𝐬</mi><mo>^</mo></mover></math>. This test colours each orbit gold or blue and sets the eclipse fraction in the readout.</figcaption>
+        </figure>
+
+        <figure class="eq">
+          <math display="block"><mi>β</mi><mo>=</mo><msup><mi>sin</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup>{{ SP }}<mrow>{{ LP }}<mover><mi>𝐡</mi><mo>^</mo></mover><mo>·</mo><mover><mi>𝐬</mi><mo>^</mo></mover>{{ RP }}</mrow></math>
+          <figcaption>The beta angle between the orbit plane and the Sun, where <math><mover><mi>𝐡</mi><mo>^</mo></mover></math> is the orbit normal, sets how long a spacecraft spends in shadow. It's one of the first numbers I check when I size hot and cold cases.</figcaption>
+        </figure>
+
+        <figure class="eq">
+          <math display="block"><msup><mi>γ</mi><mn>5</mn></msup><mo>+</mo><mrow>{{ LP }}<mn>3</mn><mo>−</mo><mi>ρ</mi>{{ RP }}</mrow><msup><mi>γ</mi><mn>4</mn></msup><mo>+</mo><mrow>{{ LP }}<mn>3</mn><mo>−</mo><mn>2</mn><mi>ρ</mi>{{ RP }}</mrow><msup><mi>γ</mi><mn>3</mn></msup><mo>−</mo><mi>ρ</mi><msup><mi>γ</mi><mn>2</mn></msup><mo>−</mo><mn>2</mn><mi>ρ</mi><mi>γ</mi><mo>−</mo><mi>ρ</mi><mo>=</mo><mn>0</mn></math>
+          <figcaption>L2 sits a fraction <math><mi>γ</mi></math> of the Sun–Earth distance beyond Earth. With the mass ratio <math><mi>ρ</mi><mo>≈</mo><mn>3.04</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>6</mn></mrow></msup></math> of the Earth and Moon to the whole system, Newton's method puts L2 about 1.5 million km out. ARIEL's halo around it is illustrative, with a 180-day period typical of L2 halo orbits. ESA plans a large-amplitude, eclipse-free orbit where the Sun–spacecraft–Earth angle can reach 30° or more, within a 45° limit, so I sized the drawn halo to peak near 30°.</figcaption>
+        </figure>
+      </div>
+
+      <p class="constants">
+        Constants:
+        <math><mi>μ</mi><mo>=</mo><mn>398600.4418</mn><mspace width="0.2em"></mspace><msup><mtext>km</mtext><mn>3</mn></msup><mo>/</mo><msup><mtext>s</mtext><mn>2</mn></msup></math>,
+        <math><msub><mi>R</mi><mo>⊕</mo></msub><mo>=</mo><mn>6378.137</mn><mspace width="0.2em"></mspace><mtext>km</mtext></math>,
+        <math><msub><mi>J</mi><mn>2</mn></msub><mo>=</mo><mn>1.08263</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup></math>,
+        <math><msub><mi>ω</mi><mo>⊕</mo></msub><mo>=</mo><mn>7.292115</mn><mo>×</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>5</mn></mrow></msup><mspace width="0.2em"></mspace><mtext>rad/s</mtext></math>.
+        The Sun's position and distance and the Moon's position use the Astronomical Almanac's low-precision formulas. They're good to about 0.01° for the Sun and roughly a degree for the Moon.
+        The model leaves out drag, the Moon's and Sun's pull on Earth orbits, and the soft edge of Earth's shadow.
+      </p>
+    </section>
+
+
+    <footer class="footer">
+      <span>© {{ year }} {{ site.name }}</span>
+      <span class="foot-links">
+        <a href="/">Portfolio</a>
+        {% if site.email %}<a href="mailto:{{ site.email }}">Email</a>{% endif %}
+        {% if site.linkedin %}<a href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
+        <a href="{{ site.repo }}" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+      </span>
+    </footer>
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='sim.js') }}" defer></script>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% endblock %}

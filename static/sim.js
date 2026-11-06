@@ -1,9 +1,10 @@
 /*
  * Orbit simulation behind the page.
  *
- * Near view: true-scale Earth with the ISS (latest CelesTrak elements) and three
- * reference orbits, propagated with Kepler's equation plus J2 secular drift.
- * Far view: the Moon's orbit, Sun-Earth L2 and an illustrative ARIEL halo orbit.
+ * Two spacecraft I've worked on. Near view: true-scale Earth with AlbertaSat's
+ * Ex-Alta 3 on its planned sun-synchronous orbit, propagated with Kepler's
+ * equation plus J2 secular drift. Far view: the Moon's orbit, Sun-Earth L2 and
+ * an illustrative halo orbit for ESA's ARIEL.
  * The Sun (Astronomical Almanac low-precision formula) is drawn where it really
  * is and lights everything. Earth turns with Greenwich mean sidereal time.
  */
@@ -25,8 +26,8 @@
   var MOON_R = 1737.4;             // km
   var SUN_ANG_R = 0.2666 * Math.PI / 180;
   var MASS_RATIO = 3.0404e-6;      // (Earth + Moon) / (Sun + Earth + Moon)
-  var HALO = { ax: 250000, ay: 800000, az: 500000, period: 180 * 86400 }; // illustrative
-  var NEAR_KM = 46500, FAR_KM = 980000;
+  var HALO = { ax: 250000, ay: 860000, az: 500000, period: 180 * 86400 }; // illustrative; sized so the Sun–craft–Earth angle peaks near 30°
+  var NEAR_KM = 13500, FAR_KM = 980000; // near view frames a low orbit; far view reaches past L2
   var DEG = Math.PI / 180, TAU = Math.PI * 2;
 
   var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -124,38 +125,24 @@
   var sun0 = sunAt(jd0);
   var sunRA0 = Math.atan2(sun0.dir[1], sun0.dir[0]);
 
-  var aSSO = RE + 500, eSSO = 0.001, pSSO = aSSO * (1 - eSSO * eSSO);
-  var nSSO = Math.sqrt(MU / Math.pow(aSSO, 3));
-  var iSSO = Math.acos(-(TAU / TROPICAL_YEAR) / (1.5 * nSSO * J2 * Math.pow(RE / pSSO, 2)));
-  var aMolniya = Math.cbrt(MU * Math.pow(SIDEREAL_DAY / 2 / TAU, 2));
-  var aGEO = Math.cbrt(MU / (WE * WE));
-
-  var iss = orbit({
-    id: "iss", name: "ISS", labelRank: 2, kind: "orbit",
-    desc: "Loading the latest ISS elements from CelesTrak…",
-    a: RE + 415, e: 0.0004, i: 51.64 * DEG, raan: 40 * DEG, argp: 90 * DEG, m0: 0
+  // Sun-synchronous tilt: the inclination where J2 turns the node once per tropical year
+  function ssoInclination(a, e) {
+    var n = Math.sqrt(MU / Math.pow(a, 3)), p = a * (1 - e * e);
+    return Math.acos(-(TAU / TROPICAL_YEAR) / (1.5 * n * J2 * Math.pow(RE / p, 2)));
+  }
+  // 515 km: the lower drop-off shell on recent Falcon 9 Transporter rideshares
+  var aEX3 = RE + 515, eEX3 = 0.001, iEX3 = ssoInclination(aEX3, eEX3);
+  var exalta3 = orbit({
+    id: "ex3", name: "Ex-Alta 3", labelRank: 1, kind: "orbit",
+    url: "https://albertasat.ca/ex-alta-3/", urlText: "Ex-Alta 3 at AlbertaSat",
+    desc: "AlbertaSat's student-built 3U CubeSat, planned for a Falcon 9 rideshare into a sun-synchronous orbit. I lead its thermal team.",
+    a: aEX3, e: eEX3, i: iEX3, raan: sunRA0 + (12 - 12) * 15 * DEG, argp: 90 * DEG, m0: 4.2  // noon-midnight plane: ascending node at 12:00 local time
   });
-  var sats = [
-    iss,
-    orbit({
-      id: "sso", name: "Sun-synchronous", labelRank: 5, kind: "orbit",
-      desc: "Tilted just past polar so J2 turns the orbit plane once a year, keeping pace with the Sun. It crosses the equator southbound at 10:30 local time.",
-      a: aSSO, e: eSSO, i: iSSO, raan: sunRA0 + (22.5 - 12) * 15 * DEG, argp: 90 * DEG, m0: 2.0
-    }),
-    orbit({
-      id: "mol", name: "Molniya", labelRank: 3, kind: "orbit",
-      desc: "A 12-hour orbit at the critical inclination, where J2 leaves the apogee parked over the northern hemisphere.",
-      a: aMolniya, e: 0.74, i: Math.acos(Math.sqrt(0.2)), raan: 300 * DEG, argp: 270 * DEG, m0: Math.PI * 0.8
-    }),
-    orbit({
-      id: "geo", name: "Geostationary", labelRank: 4, kind: "orbit",
-      desc: "One orbit per sidereal day, so it hangs over Edmonton's longitude, 113.5° W.",
-      a: aGEO, e: 0, i: 0, raan: 0, argp: 0, m0: gmst(jd0) + EDMONTON.lon
-    })
-  ];
+  var sats = [exalta3];   // Earth orbits drawn in the near view
   var ariel = {
     id: "ariel", name: "ARIEL", labelRank: 2, kind: "l2",
-    desc: "ESA's exoplanet telescope, planned to launch in 2029 on Ariane 6 into a large, eclipse-free halo orbit around Sun–Earth L2. The halo drawn here is illustrative, sized so the Sun–spacecraft–Earth angle reaches about 30°, as ESA describes."
+    url: "https://www.esa.int/Science_Exploration/Space_Science/Ariel", urlText: "ARIEL at ESA",
+    desc: "ESA's telescope to study the atmospheres of about a thousand exoplanets, which I built test hardware for. Its halo orbit around L2 is drawn here as an illustration.",
   };
   var tracked = sats.concat([ariel]);
 
@@ -204,43 +191,12 @@
     return Math.asin(Math.max(-1, Math.min(1, dot(h, sun))));
   }
 
-  /* ---------- live ISS elements (fetched by the Flask server from CelesTrak) ---------- */
-  iss.live = null;
-  function applyIss(rec) {
-    var revPerDay = Number(rec.MEAN_MOTION);
-    if (!(revPerDay > 14 && revPerDay < 17)) { throw new Error("bad elements"); }
-    var n = revPerDay * TAU / 86400;
-    var epochText = String(rec.EPOCH);
-    var epochMs = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(epochText) ? epochText : epochText + "Z");
-    if (!isFinite(epochMs)) { throw new Error("bad epoch"); }
-    iss.a = Math.cbrt(MU / (n * n));
-    iss.e = Number(rec.ECCENTRICITY);
-    iss.i = Number(rec.INCLINATION) * DEG;
-    orbit(iss);
-    var dt0 = (startMs - epochMs) / 1000; // shift epoch elements to the page's start time
-    iss.raan = Number(rec.RA_OF_ASC_NODE) * DEG + iss.dRaan * dt0;
-    iss.argp = Number(rec.ARG_OF_PERICENTER) * DEG + iss.dArgp * dt0;
-    iss.m0 = Number(rec.MEAN_ANOMALY) * DEG + iss.n * dt0;
-    iss.live = { epochMs: epochMs };
-    var hours = Math.max(0, Math.round((Date.now() - epochMs) / 3600000));
-    iss.desc = "Latest CelesTrak elements, " + hours + " h old. This page propagates them with Kepler and J2, not SGP4, and ignores drag, so expect tens of kilometres of error, growing as the elements age.";
-    fillTable();
-    if (selected === iss) { select(iss); }
-  }
-  function issFallback() {
-    iss.desc = "CelesTrak was unreachable, so this is a representative ISS orbit: 415 km, inclined 51.64°.";
-    if (selected === iss) { select(iss); }
-  }
-  if (window.fetch) {
-    fetch("/api/iss").then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
-      .then(applyIss).catch(issFallback);
-  } else { issFallback(); }
-
   /* ---------- view ---------- */
   var W = 0, H = 0, dpr = 1;
   var cx = 0, cy = 0, scale = 1, dim = 1, sceneR = 1;
   var focus = [0, 0, 0];
   var zoom = 0, zoomTarget = 0;
+  var view = "near", sunMix = 0;   // "near", "far" (L2) or "sun" (Sun, Earth and L2 together)
   var camAz = sunRA0 + 0.3 - Math.PI, camEl = 0.42;
   var pointerX = 0, pointerY = 0;
   var R = [1, 0, 0], U = [0, 0, 1], D = [0, -1, 0];
@@ -261,20 +217,29 @@
     };
   }
 
+  // How far the hero section has scrolled away: 0 at the top of the page, 1 once its bottom edge leaves the screen
+  var heroSection = document.querySelector(".hero");
+  function heroProgress() {
+    var y = window.scrollY;
+    var bottom = heroSection ? heroSection.getBoundingClientRect().bottom + y : H;
+    return Math.min(1, Math.max(0, y / Math.max(1, bottom)));
+  }
+
   function layout(ze, F) {
     var desk = W > 900;
-    var p = Math.min(1, Math.max(0, window.scrollY / (H * 0.85)));
+    var p = heroProgress();
     var heroX = desk ? 0.7 * W : 0.5 * W;
-    var heroY = desk ? 0.5 * H : 0.29 * H;
-    var heroR = desk ? Math.min(0.25 * W, 0.41 * H) : Math.min(0.44 * W, 0.22 * H);
-    var restR = Math.min(0.42 * W, 0.42 * H);
-    cx = lerp(heroX, 0.5 * W, p);
-    cy = lerp(heroY, 0.5 * H, p);
-    sceneR = lerp(heroR, restR, p);
+    var heroY = desk ? 0.5 * H : 0.235 * H;
+    var heroR = desk ? Math.min(0.25 * W, 0.41 * H) : Math.min(0.44 * W, 0.175 * H);
+    // scrolling down slides the scene off to the left and fades it out by the end of the hero
+    cx = heroX - smoothstep(p) * (heroX + heroR * 0.4);
+    // on phones the globe sits above the text, so it also rides up with the page instead of sliding under the name
+    cy = desk ? heroY : heroY - window.scrollY * 0.85;
+    sceneR = heroR;
     var km = Math.exp(lerp(Math.log(NEAR_KM), Math.log(FAR_KM), ze));
     scale = sceneR / km;
     focus = [F.L2.x * 0.5 * ze, F.L2.y * 0.5 * ze, F.L2.z * 0.5 * ze];
-    dim = lerp(1, 0.42, p);
+    dim = 1 - smoothstep(Math.min(1, p / 0.9));
   }
 
   function resize() {
@@ -357,7 +322,13 @@
   function sm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
   function renderGlobe(ex, ey, rpx, sun, theta) {
-    var size = Math.max(12, Math.min(260, Math.round(2 * rpx * dpr)));
+    var size = Math.max(12, Math.min(440, Math.round(2 * rpx * dpr)));
+    // shading barely changes between frames, so the per-pixel pass runs every other frame; the image is reused in between
+    if (size === gSize && frame % 2 === 1) {
+      ctx.drawImage(globe, ex - rpx, ey - rpx, 2 * rpx, 2 * rpx);
+      drawAtmosphere(ex, ey, rpx, sun);
+      return;
+    }
     if (size !== gSize) { gSize = size; globe.width = globe.height = size; gImage = gctx.createImageData(size, size); }
     var data = gImage.data, half = size / 2, lineDeg = 0.9 * 114.6 / size;
     var grid = rpx > 12;
@@ -390,7 +361,10 @@
     }
     gctx.putImageData(gImage, 0, 0);
     ctx.drawImage(globe, ex - rpx, ey - rpx, 2 * rpx, 2 * rpx);
+    drawAtmosphere(ex, ey, rpx, sun);
+  }
 
+  function drawAtmosphere(ex, ey, rpx, sun) {
     // atmosphere, brighter on the side facing the Sun (and brighter still when backlit)
     var sx = dot(sun, R), sy = -dot(sun, U), sl = Math.hypot(sx, sy);
     var back = Math.max(0, -dot(sun, D));
@@ -401,7 +375,7 @@
     if (sl > 0.05) {
       var ang = Math.atan2(sy, sx);
       ctx.strokeStyle = "rgba(255,226,180," + (0.35 + 0.5 * back) + ")";
-      ctx.lineWidth = Math.max(1, rpx * 0.035);
+      ctx.lineWidth = Math.max(1, Math.min(2.5, rpx * 0.035));
       ctx.beginPath(); ctx.arc(ex, ey, rpx + ctx.lineWidth * 0.4, ang - 1.1 * sl, ang + 1.1 * sl); ctx.stroke();
     }
   }
@@ -450,10 +424,105 @@
     });
   }
 
+  /* ---------- Sun view: Sun, Earth and ARIEL in one frame ---------- */
+  // At true scale L2 sits only 1% of the way from Earth to the Sun, so the Sun-Earth line is drawn
+  // to scale and a magnified circle shows the neighbourhood of Earth: the Moon's orbit, L2 and ARIEL.
+  function drawSunView(a, S, F, jd, labels) {
+    var y0 = cy + 0.3 * sceneR;
+    var sx = cx - 0.95 * sceneR, ex = cx + 0.72 * sceneR;
+    var k = (ex - sx) / S.km;                       // pixels per km, true scale
+    var lx = ex + GAMMA * S.km * k;
+    ctx.save();
+
+    // Earth's orbit around the Sun, and the Sun-Earth-L2 line
+    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(sx, y0, ex - sx, -0.32, 0.32); ctx.stroke();
+    ctx.setLineDash([3, 5]); ctx.globalAlpha = a * 0.35;
+    ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(lx + 8, y0); ctx.stroke(); ctx.setLineDash([]);
+
+    // the Sun: true-size disc (a few pixels at this scale) inside its glow
+    var rs = Math.max(2.5, 695700 * k);
+    var glow = ctx.createRadialGradient(sx, y0, 0, sx, y0, sceneR * 0.3);
+    glow.addColorStop(0, "rgba(255,226,170,0.55)"); glow.addColorStop(0.25, "rgba(255,200,120,0.14)"); glow.addColorStop(1, "rgba(255,190,110,0)");
+    ctx.globalAlpha = a; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, y0, sceneR * 0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(sx, y0, rs, 0, TAU); ctx.fill();
+    labels.push({ text: "Sun", x: sx, y: y0, alpha: a, color: INK, rank: 1, gap: 14 });
+
+    // Earth and L2: only a few pixels apart at true scale
+    ctx.fillStyle = FROST; ctx.beginPath(); ctx.arc(ex, y0, 2.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lx - 3, y0); ctx.lineTo(lx + 3, y0); ctx.moveTo(lx, y0 - 3); ctx.lineTo(lx, y0 + 3); ctx.stroke();
+    labels.push({ text: "Earth and L2", x: (ex + lx) / 2, y: y0 + 4, alpha: a, color: INK, rank: 2, gap: 14 });
+    targets.push({ x: ex, y: y0, id: "earth" });
+
+    // the magnified circle above Earth, linked to a small box around Earth and L2
+    var ir = 0.38 * sceneR, ix = ex - 0.1 * sceneR, iy = y0 - 0.66 * sceneR;
+    var bx0 = ex - 6, bx1 = lx + 6, by0 = y0 - 7, by1 = y0 + 7;
+    ctx.globalAlpha = a * 0.7; ctx.strokeStyle = GOLD; ctx.lineWidth = 1;
+    ctx.strokeRect(bx0, by0, bx1 - bx0, by1 - by0);
+    ctx.globalAlpha = a * 0.35;
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(ix - ir * 0.7, iy + ir * 0.7); ctx.moveTo(bx1, by0); ctx.lineTo(ix + ir * 0.7, iy + ir * 0.7); ctx.stroke();
+
+    var xc = 0.75e6, ki = ir * 0.9 / 1.25e6;           // inset frame: from the Moon's orbit out past ARIEL's halo
+    function P(dx, dy) { return { x: ix + (dx - xc) * ki, y: iy - dy * ki }; }
+    function proj(p) { var v = v3(p); return P(dot(v, F.x), dot(v, F.y)); }
+    ctx.globalAlpha = a; ctx.fillStyle = "rgba(6,9,20,0.9)";
+    ctx.beginPath(); ctx.arc(ix, iy, ir, 0, TAU); ctx.fill();
+    ctx.strokeStyle = GOLD; ctx.globalAlpha = a * 0.8; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, ir - 1, 0, TAU); ctx.clip();
+
+    // Moon's orbit and the Moon
+    ctx.globalAlpha = a * 0.4; ctx.strokeStyle = INK; ctx.beginPath();
+    for (var m = 0; m <= 72; m++) { var mp = proj(moonAt(jd + m / 72 * 27.3217)); if (m === 0) { ctx.moveTo(mp.x, mp.y); } else { ctx.lineTo(mp.x, mp.y); } }
+    ctx.stroke();
+    var mo = proj(moonAt(jd)); ctx.globalAlpha = a * 0.85; ctx.fillStyle = "rgb(220,220,214)"; ctx.beginPath(); ctx.arc(mo.x, mo.y, 2, 0, TAU); ctx.fill();
+    // Earth-L2 line, Earth, L2
+    var e0 = P(0, 0), l2 = P(F.dist, 0);
+    ctx.globalAlpha = a * 0.4; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(e0.x, e0.y); ctx.lineTo(l2.x, l2.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = a; ctx.fillStyle = FROST; ctx.beginPath(); ctx.arc(e0.x, e0.y, 3.2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(l2.x - 4, l2.y); ctx.lineTo(l2.x + 4, l2.y); ctx.moveTo(l2.x, l2.y - 4); ctx.lineTo(l2.x, l2.y + 4); ctx.stroke();
+    // ARIEL's halo, seen from above: x along the Sun line, y in the plane of Earth's orbit
+    ctx.globalAlpha = a * 0.85; ctx.strokeStyle = GOLD; ctx.lineWidth = selected === ariel ? 1.5 : 1.1; ctx.beginPath();
+    for (var h = 0; h <= 120; h++) { var ph = h / 120 * TAU, hp = P(F.dist + HALO.ax * Math.cos(ph), HALO.ay * Math.sin(ph)); if (h === 0) { ctx.moveTo(hp.x, hp.y); } else { ctx.lineTo(hp.x, hp.y); } }
+    ctx.stroke();
+    var ph0 = arielPhase(simT), ap = P(F.dist + HALO.ax * Math.cos(ph0), HALO.ay * Math.sin(ph0));
+    marker(ap.x, ap.y, GOLD, a);
+    if (selected === ariel) { brackets(ap.x, ap.y, a); }
+    targets.push({ x: ap.x, y: ap.y, obj: ariel });
+    targets.push({ x: e0.x, y: e0.y, id: "earth" });
+
+    // names and scale, inside the circle (a small circle on phones keeps only the essentials)
+    var small = ir < 90;
+    ctx.globalAlpha = a; ctx.font = small ? "500 10px Archivo, system-ui, sans-serif" : FONT; ctx.textBaseline = "middle";
+    ctx.fillStyle = INK; ctx.textAlign = "right";
+    ctx.fillText("ARIEL", ap.x - 15, ap.y);   // inward side, so it never runs off the circle
+    ctx.fillText("L2", l2.x + 7, l2.y + 9);
+    ctx.textAlign = "center"; ctx.fillText("Earth", e0.x, e0.y + 13);
+    if (!small) {
+      ctx.globalAlpha = a * 0.7; ctx.fillText("Moon's orbit", e0.x, e0.y - 0.39e6 * ki - 9);
+      ctx.globalAlpha = a * 0.8; ctx.fillStyle = GOLD; ctx.textAlign = "left";
+      ctx.fillText("← to the Sun", ix - ir * 0.86, iy - ir * 0.55);
+    }
+    var sb = 500000 * ki, sbx = ix - sb / 2, sby = iy + ir * (small ? 0.78 : 0.62);
+    ctx.globalAlpha = a * 0.75; ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.textAlign = "center";
+    ctx.beginPath(); ctx.moveTo(sbx, sby - 3); ctx.lineTo(sbx, sby); ctx.lineTo(sbx + sb, sby); ctx.lineTo(sbx + sb, sby - 3); ctx.stroke();
+    ctx.fillText("500,000 km", ix, sby - 9);
+    ctx.restore();
+
+    // what the circle is, and the true-scale bar for the main line
+    ctx.globalAlpha = a * 0.85; ctx.fillStyle = GOLD; ctx.font = FONT; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("Around Earth, enlarged " + Math.round(ki / k) + "×", ix, iy - ir - 6);
+    var bar = 50e6 * k, barx = cx - bar / 2, bary = Math.min(H - 24, y0 + 0.42 * sceneR);
+    ctx.globalAlpha = a * 0.8; ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(barx, bary - 4); ctx.lineTo(barx, bary); ctx.lineTo(barx + bar, bary); ctx.lineTo(barx + bar, bary - 4); ctx.stroke();
+    ctx.fillText("50 million km, true scale", barx + bar / 2, bary - 7);
+    ctx.restore();
+  }
+
   /* ---------- interaction ---------- */
   var BLOCKING = "a, button, input, textarea, select, dialog, .hud, .nav, .page, .hero-text";
   var pointer = { x: -1, y: -1, free: false };
-  var hovered = null, selected = iss, lastNear = iss;
+  var hovered = null, selected = exalta3, lastNear = exalta3;
   var warp = reduceMotion ? 1 : 600, live = reduceMotion;
   var targets = [];
 
@@ -467,7 +536,7 @@
     if (!hovered || (e.target.closest && e.target.closest(BLOCKING))) { return; }
     if (hovered.id === "l2link") { select(ariel, true); }
     else if (hovered.id === "earth") { select(lastNear, true); }
-    else { select(hovered.obj, true); }
+    else { select(hovered, true); }   // hovered is already the spacecraft (pickHover unwraps target.obj)
   });
 
   function pickHover() {
@@ -503,17 +572,36 @@
     return signed(rate * 86400 / DEG, 3) + "° per day";
   }
   function millions(n) { return (n / 1e6).toFixed(2) + " million km"; }
+  // a duration in the unit a person would say: 9.5 s, 10 min, 1 h, 7.2 h, 180 days
+  function span(sec) {
+    function trim(x) { return x < 10 ? String(Math.round(x * 10) / 10) : String(Math.round(x)); }
+    if (sec < 60) { return trim(sec) + " s"; }
+    if (sec < 7200 && sec % 3600 !== 0) { return trim(sec / 60) + " min"; }
+    if (sec < 172800) { return trim(sec / 3600) + " h"; }
+    return Math.round(sec / 86400) + " days";
+  }
+  // what the time speed-up means, in plain terms, for the spacecraft being tracked
+  function speedNote() {
+    var lap = selected.kind === "l2" ? HALO.period : selected.T;
+    var what = selected.kind === "l2" ? "One halo lap" : "One orbit";
+    if (live) { return "Live: real time. " + what + " takes " + span(lap) + "."; }
+    return warp + "×: 1 s here = " + span(warp) + " in orbit. " + what + " ≈ " + span(lap / warp) + ".";
+  }
 
   function select(obj, fromClick) {
+    if (!obj || !obj.kind) { return; }   // never let a bad pick replace the tracked spacecraft
     selected = obj;
     if (obj.kind === "orbit") { lastNear = obj; }
+    view = obj.kind === "l2" ? (view === "sun" ? "sun" : "far") : "near";
     zoomTarget = obj.kind === "l2" ? 1 : 0;
     setText("hudName", obj.name);
     setText("hudDesc", obj.desc);
+    var more = $("hudMore");
+    if (more) { more.hidden = !obj.url; if (obj.url) { more.href = obj.url; more.textContent = obj.urlText + " ↗"; } }
     if ($("gridOrbit")) { $("gridOrbit").hidden = obj.kind === "l2"; $("gridL2").hidden = obj.kind !== "l2"; }
     if (hud) {
       hud.querySelectorAll("[data-view]").forEach(function (b) {
-        b.setAttribute("aria-pressed", (b.getAttribute("data-view") === "far") === (obj.kind === "l2") ? "true" : "false");
+        b.setAttribute("aria-pressed", b.getAttribute("data-view") === view ? "true" : "false");
       });
     }
     // open the readout for Earth orbits; in the far view it would cover Earth, so it stays compact
@@ -541,16 +629,28 @@
       });
     });
     hud.querySelectorAll("[data-view]").forEach(function (b) {
-      b.addEventListener("click", function () { select(b.getAttribute("data-view") === "far" ? ariel : lastNear); });
+      b.addEventListener("click", function () {
+        var v = b.getAttribute("data-view");
+        view = v;
+        select(v === "near" ? lastNear : ariel);
+      });
     });
     setWarpButtons();
     select(selected);
   }
-  window.addEventListener("orbitview", function (e) { select(e.detail === "far" ? ariel : lastNear, true); });
+  window.addEventListener("orbittrack", function (e) {
+    var s = tracked.filter(function (o) { return o.id === e.detail; })[0];
+    if (s) { select(s, true); }
+  });
+  window.addEventListener("orbitview", function (e) {
+    view = e.detail === "sun" ? "sun" : e.detail === "far" ? "far" : "near";
+    select(view === "near" ? lastNear : ariel, true);
+  });
 
   function updateHud(t, S, F) {
     if (!hud) { return; }
-    setText("hudTime", new Date(startMs + t * 1000).toISOString().slice(0, 19).replace("T", " ") + " UTC" + (live ? ", live" : ""));
+    setText("hudTime", "Sim clock " + new Date(startMs + t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC");
+    setText("hudSpeed", speedNote());
     var sun = S.dir;
     if (selected.kind === "l2") {
       var pos = haloPoint(F, arielPhase(t)), pv = v3(pos);
@@ -561,9 +661,8 @@
       var ang = Math.acos(dot(norm(toSun), norm(toEarth)));
       setText("hDist", millions(dE));
       setText("hL2", km(dL));
-      setText("hL2Dist", millions(F.dist));
       setText("hSSE", (ang / DEG).toFixed(1) + "°");
-      setText("hudMini", millions(dE) + " from Earth, planned orbit");
+      setText("hudMini", millions(dE) + " from Earth · " + (live ? "live" : warp + "× speed"));
       return;
     }
     var s = selected, el = elementsAt(s, t), p = stateAt(s, t);
@@ -573,33 +672,46 @@
     setText("hAlt", km(p.r - RE));
     setText("hVel", v.toFixed(2) + " km/s");
     setText("hPer", period(s.T));
-    setText("hA", km(s.a));
-    setText("hE", s.e.toFixed(4));
     setText("hI", deg(s.i));
-    setText("hRaan", circEq ? "n/a" : deg(((el.raan % TAU) + TAU) % TAU, 1));
-    setText("hArgp", circEq ? "n/a" : deg(((el.argp % TAU) + TAU) % TAU, 1));
-    setText("hNu", deg(((p.nu % TAU) + TAU) % TAU, 1));
-    setText("hNode", perDay(s, s.dRaan));
-    setText("hApse", perDay(s, s.dArgp));
-    setText("hBeta", signed(betaAngle(s, el, sun) / DEG, 1) + "°");
-    setText("hEcl", Math.round(eclipseFraction(s, el, sun) * 100) + "% of each orbit");
-    setText("hStatus", dark ? "In Earth's shadow" : "In sunlight");
+    setText("hEcl", Math.round(eclipseFraction(s, el, sun) * 100) + "% of orbit");
+    setText("hStatus", dark ? "In shadow" : "In sunlight");
     $("hStatus").className = dark ? "shade" : "sun";
-    setText("hudMini", km(p.r - RE) + ", " + v.toFixed(2) + " km/s, " + (dark ? "in Earth's shadow" : "in sunlight"));
+    setText("hudMini", km(p.r - RE) + " · " + (dark ? "in shadow" : "in sunlight") + " · " + (live ? "live" : warp + "× speed"));
+  }
+
+  // Sun-spacecraft-Earth angle over one full halo, for the spec card on the orbits page
+  function sseRange() {
+    var F = l2Frame(sun0), lo = 180, hi = 0;
+    for (var k = 0; k < 360; k++) {
+      var p = haloPoint(F, k / 360 * TAU), pv = v3(p);
+      var toSun = [sun0.dir[0] * sun0.km - pv[0], sun0.dir[1] * sun0.km - pv[1], sun0.dir[2] * sun0.km - pv[2]];
+      var a = Math.acos(dot(norm(toSun), norm([-pv[0], -pv[1], -pv[2]]))) / DEG;
+      lo = Math.min(lo, a); hi = Math.max(hi, a);
+    }
+    return [lo, hi];
   }
 
   function fillTable() {
+    function fill(sel, text) { var c = document.querySelector(sel); if (c) { c.textContent = text; } }
     sats.forEach(function (s) {
-      function fill(f, text) { var c = document.querySelector('[data-orb="' + s.id + '"][data-f="' + f + '"]'); if (c) { c.textContent = text; } }
-      fill("alt", s.e > 0.01 ? km(s.perigee).replace(" km", "") + " to " + km(s.apogee) : km((s.perigee + s.apogee) / 2));
-      fill("a", km(s.a));
-      fill("inc", deg(s.i));
-      fill("per", period(s.T));
-      fill("node", perDay(s, s.dRaan));
-      fill("apse", perDay(s, s.dArgp));
+      function f(key, text) { fill('[data-orb="' + s.id + '"][data-f="' + key + '"]', text); }
+      var el = elementsAt(s, 0);
+      f("alt", s.e > 0.01 ? km(s.perigee).replace(" km", "") + " to " + km(s.apogee) : km((s.perigee + s.apogee) / 2));
+      f("a", km(s.a));
+      f("inc", deg(s.i));
+      f("per", period(s.T));
+      f("node", perDay(s, s.dRaan));
+      f("year", (s.dRaan * TROPICAL_YEAR / DEG).toFixed(1) + "° per year");
+      f("apse", perDay(s, s.dArgp));
+      f("beta", signed(betaAngle(s, el, sun0.dir) / DEG, 1) + "° today");
+      f("ecl", Math.round(eclipseFraction(s, el, sun0.dir) * 100) + "% of each orbit today");
     });
-    var l2 = document.querySelector('[data-l2="dist"]');
-    if (l2) { l2.textContent = millions(GAMMA * sun0.km); }
+    var sse = sseRange();
+    fill('[data-l2="dist"]', millions(GAMMA * sun0.km));
+    fill('[data-l2="gamma"]', GAMMA.toFixed(6));
+    fill('[data-l2="halo"]', km(HALO.ax).replace(" km", "") + " × " + km(HALO.ay).replace(" km", "") + " × " + km(HALO.az));
+    fill('[data-l2="period"]', Math.round(HALO.period / 86400) + " days");
+    fill('[data-l2="sse"]', sse[0].toFixed(1) + "° to " + sse[1].toFixed(1) + "°");
   }
   fillTable();
 
@@ -607,8 +719,14 @@
   function placeLabels(labels, obstacles, ex, ey) {
     ctx.font = FONT; ctx.textBaseline = "middle";
     var placed = obstacles.slice();
-    function fits(box) {
+    function fits(box, extra) {
       if (box.l < 4 || box.r > W - 4 || box.t < 64 || box.b > H - 4) { return false; }
+      // extra keep-out circles, such as the globe: test the box point nearest each centre
+      for (var e = 0; extra && e < extra.length; e++) {
+        var c = extra[e];
+        var nx = Math.max(box.l, Math.min(c.x, box.r)), ny = Math.max(box.t, Math.min(c.y, box.b));
+        if ((nx - c.x) * (nx - c.x) + (ny - c.y) * (ny - c.y) < c.r * c.r) { return false; }
+      }
       for (var k = 0; k < placed.length; k++) {
         var o = placed[k];
         if (box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t) { return false; }
@@ -620,15 +738,15 @@
       var dx = l.x - ex, dy = l.y - ey, dl = Math.hypot(dx, dy) || 1;
       dx /= dl; dy /= dl;
       var gap = l.gap || 13, w = ctx.measureText(l.text).width;
-      var tries = [[dx, dy], [-dx, -dy], [dx >= 0 ? -1 : 1, 0], [0, -1]];
+      var tries = [[dx, dy], [-dx, -dy], [dx >= 0 ? -1 : 1, 0], [0, -1], [0, 1]];
       for (var n = 0; n < tries.length; n++) {
         var tx = tries[n][0], ty = tries[n][1];
         var ax = l.x + tx * gap, ay = l.y + ty * gap;
-        var left = tx >= 0 ? ax : ax - w;
+        var left = tx === 0 ? ax - w / 2 : tx > 0 ? ax : ax - w;
         var box = { l: left - 3, r: left + w + 3, t: ay - 8, b: ay + 8 };
-        if (fits(box)) {
+        if (fits(box, l.avoid)) {
           placed.push(box);
-          ctx.globalAlpha = l.alpha; ctx.fillStyle = l.color; ctx.textAlign = tx >= 0 ? "left" : "right";
+          ctx.globalAlpha = l.alpha; ctx.fillStyle = l.color; ctx.textAlign = tx === 0 ? "center" : tx > 0 ? "left" : "right";
           ctx.fillText(l.text, ax, ay);
           return;
         }
@@ -637,9 +755,11 @@
   }
 
   /* ---------- main loop ---------- */
-  var simT = live ? 0 : 0, last = performance.now(), frame = 0;
+  var simT = 0, last = performance.now(), frame = 0;
 
   function draw(now) {
+    // past the hero only the stars are left, and they don't need 60 fps
+    if (dim < 0.005 && heroProgress() >= 1 && now - last < 48) { requestAnimationFrame(draw); return; }
     var dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now; frame++;
     checkSize();
@@ -653,10 +773,13 @@
     zoom += (zoomTarget - zoom) * Math.min(1, dt * 1.6);
     if (Math.abs(zoomTarget - zoom) < 0.0005) { zoom = zoomTarget; }
     var ze = smoothstep(zoom);
+    sunMix += ((view === "sun" ? 1 : 0) - sunMix) * Math.min(1, dt * 3);
+    if (Math.abs((view === "sun" ? 1 : 0) - sunMix) < 0.002) { sunMix = view === "sun" ? 1 : 0; }
+    var keep = 1 - smoothstep(sunMix);   // how much of the 3D scene still shows while the Sun view fades in
 
     // camera: near view looks a little to one side of the Sun, far view looks across the Sun-Earth line
     var sunAz = Math.atan2(sun[1], sun[0]);
-    var baseNear = sunAz + 0.14 - Math.PI, baseFar = sunAz - Math.PI / 2 + 0.25;
+    var baseNear = sunAz + 1.05 - Math.PI, baseFar = sunAz - Math.PI / 2 + 0.25;
     var base = baseNear + wrapPi(baseFar - baseNear) * ze;
     if (!reduceMotion) { base += 0.08 * Math.sin(now * 0.00004); }
     var tAz = base + pointerX * 0.9;
@@ -671,12 +794,19 @@
     ctx.clearRect(0, 0, W, H);
     ctx.globalAlpha = 1;
     drawStars();
-    ctx.globalAlpha = dim;
-    drawSun(sun);
+    if (dim < 0.005) {
+      // scene fully faded: skip the globe, orbits and labels
+      targets = []; pickHover();
+      if (frame % 6 === 1) { updateHud(simT, S, F); }
+      requestAnimationFrame(draw);
+      return;
+    }
+    ctx.globalAlpha = dim * keep;
+    if (keep > 0.01) { drawSun(sun); }
 
     var earth = project({ x: 0, y: 0, z: 0 });
     var rpx = Math.max(RE * scale, 3);
-    var nearA = dim * (1 - ze), farA = dim * ze;
+    var nearA = dim * (1 - ze) * keep, farA = dim * ze * keep;
     var labels = [], obstacles = [];
     targets = [];
 
@@ -729,13 +859,13 @@
       var ap = project(haloPoint(F, arielPhase(simT)));
       marker(ap.x, ap.y, GOLD, farA);
       if (selected === ariel) { brackets(ap.x, ap.y, farA); }
-      labels.push({ text: "ARIEL, planned for 2029", x: ap.x, y: ap.y, alpha: farA, color: selected === ariel || hovered === ariel ? INK : "rgba(227,231,239,0.75)", rank: selected === ariel ? 0 : 2 });
+      labels.push({ text: "ARIEL, planned for 2031", x: ap.x, y: ap.y, alpha: farA, color: selected === ariel || hovered === ariel ? INK : "rgba(227,231,239,0.75)", rank: selected === ariel ? 0 : 2 });
       if (ze > 0.5) { targets.push({ x: ap.x, y: ap.y, obj: ariel }); targets.push({ x: earth.x, y: earth.y, id: "earth" }); }
       labels.push({ text: "Earth", x: earth.x, y: earth.y, alpha: farA * 0.85, color: INK, rank: 1, gap: rpx + 8 });
     }
 
-    ctx.globalAlpha = dim;
-    renderGlobe(earth.x, earth.y, rpx, sun, theta);
+    ctx.globalAlpha = dim * keep;
+    if (keep > 0.01) { renderGlobe(earth.x, earth.y, rpx, sun, theta); }
 
     if (nearA > 0.02) {
       // Edmonton turns with the Earth
@@ -744,7 +874,7 @@
       if (ed.depth > 0) {
         ctx.globalAlpha = nearA; ctx.fillStyle = GOLD;
         ctx.beginPath(); ctx.arc(ed.x, ed.y, 2.2, 0, TAU); ctx.fill();
-        labels.push({ text: "Edmonton", x: ed.x, y: ed.y, alpha: nearA, color: INK, rank: 9, gap: 7 });
+        labels.push({ text: "Edmonton, Canada", x: ed.x, y: ed.y, alpha: nearA, color: INK, rank: 9, gap: 7 });
       }
 
       sats.forEach(function (s, k) { strokeOrbit(paths[k], true, s === selected, s === hovered, nearA); });
@@ -775,26 +905,31 @@
       var ax = -dot(sun, R), ay = dot(sun, U), am = Math.hypot(ax, ay);
       if (am < 0.12) { ax = -0.7; ay = 0.7; am = 1; }
       ax /= am; ay /= am;
-      var len = sceneR * 0.5;
+      var len = rpx + sceneR * 0.32;
       var x0 = earth.x + ax * (rpx + 6), y0 = earth.y + ay * (rpx + 6), x1 = earth.x + ax * len, y1 = earth.y + ay * len;
       var isL2Hov = hovered && hovered.id === "l2link";
       ctx.globalAlpha = nearA * (isL2Hov ? 0.9 : 0.5); ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.setLineDash([2, 5]);
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
       ctx.globalAlpha = nearA; ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, TAU); ctx.fill();
-      labels.push({ text: "To ARIEL at L2, 1.5 million km", x: x1, y: y1, alpha: nearA * (isL2Hov ? 1 : 0.75), color: GOLD, rank: 6, gap: 9 });
+      // this label must stay off the globe; if it can't, the dotted pointer alone is enough
+      var globeDisc = { x: earth.x, y: earth.y, r: rpx * 1.06 };
+      labels.push({ text: "To ARIEL at L2", x: x1, y: y1, alpha: nearA * (isL2Hov ? 1 : 0.75), color: GOLD, rank: 6, gap: 9, avoid: [globeDisc] });
       if (ze < 0.5) { targets.push({ x: x1, y: y1, id: "l2link" }); }
     }
 
+    if (sunMix > 0.5) { targets = []; }   // the Sun view has its own click targets
+    if (sunMix > 0.01) { drawSunView(dim * smoothstep(sunMix), S, F, jd, labels); }
+
     // labels fade out once the page content scrolls over the sky
-    var labelFade = Math.max(0, (dim - 0.6) / 0.4);
+    var labelFade = Math.max(0, (dim - 0.35) / 0.65);
     if (labelFade > 0.02) {
       labels.forEach(function (l) { l.alpha *= labelFade; });
       placeLabels(labels, obstacles, earth.x, earth.y);
     }
 
-    // true-scale bar (desktop hero only)
-    if (dim > 0.9 && W > 900) {
-      var barKm = ze > 0.5 ? 500000 : 10000, blen = barKm * scale;
+    // true-scale bar (desktop hero, zoomed-out view only: up close the globe speaks for itself)
+    if (dim > 0.9 && W > 900 && keep > 0.5 && ze > 0.5) {
+      var barKm = ze > 0.5 ? 500000 : 5000, blen = barKm * scale;
       var bx = cx - blen / 2, by = Math.min(H - 24, cy + sceneR * 1.02);
       ctx.globalAlpha = dim * 0.8; ctx.strokeStyle = INK; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by); ctx.lineTo(bx + blen, by); ctx.lineTo(bx + blen, by - 4); ctx.stroke();
@@ -812,11 +947,13 @@
 
   // read-only handle for checking the numbers in the browser console
   window.orbitSim = {
-    sats: sats, iss: iss,
+    sats: sats, exalta3: exalta3,
     l2DistanceKm: function () { return GAMMA * sunAt(jd0 + simT / 86400).km; },
     moonDistanceKm: function () { var m = moonAt(jd0 + simT / 86400); return Math.hypot(m.x, m.y, m.z); },
     gamma: GAMMA,
     time: function () { return simT; },
-    zoom: function () { return zoom; }
+    zoom: function () { return zoom; },
+    view: function () { return view; },
+    targets: function () { return targets.map(function (t) { return { x: t.x, y: t.y, id: (t.obj || t).id }; }); }
   };
 })();

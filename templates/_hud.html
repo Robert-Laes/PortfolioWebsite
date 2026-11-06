@@ -1,0 +1,46 @@
+{# Orbit simulation readout, shared by the portfolio and the orbits page. #}
+  <aside class="hud" id="hud" aria-label="Orbit simulation readout">
+    <div class="hud-top">
+      <button class="hud-arrow" id="hudPrev" type="button" aria-label="Track previous spacecraft">‹</button>
+      <div class="hud-title">
+        <span class="hud-k">Tracking</span>
+        <b id="hudName"></b>
+      </div>
+      <button class="hud-arrow" id="hudNext" type="button" aria-label="Track next spacecraft">›</button>
+      <button class="hud-toggle" id="hudToggle" type="button" aria-expanded="true" aria-controls="hudBody">Hide</button>
+    </div>
+    <p class="hud-mini" id="hudMini"></p>
+    <div class="hud-body" id="hudBody">
+      <p class="hud-desc" id="hudDesc"></p>
+      <dl class="hud-grid" id="gridOrbit">
+        <div><dt>Altitude</dt><dd id="hAlt">–</dd></div>
+        <div><dt>Speed</dt><dd id="hVel">–</dd></div>
+        <div><dt>Period</dt><dd id="hPer">–</dd></div>
+        <div><dt>Inclination</dt><dd id="hI">–</dd></div>
+        <div><dt>Now</dt><dd id="hStatus">–</dd></div>
+        <div><dt>In shadow</dt><dd id="hEcl">–</dd></div>
+      </dl>
+      <dl class="hud-grid" id="gridL2" hidden>
+        <div><dt>From Earth</dt><dd id="hDist">–</dd></div>
+        <div><dt>From L2</dt><dd id="hL2">–</dd></div>
+        <div><dt>Sun–craft–Earth</dt><dd id="hSSE">–</dd></div>
+        <div><dt>Launch</dt><dd>2031, planned</dd></div>
+      </dl>
+      <div class="seg" role="group" aria-label="View">
+        <span>View</span>
+        <button type="button" data-view="near">Earth</button>
+        <button type="button" data-view="far">L2</button>
+        <button type="button" data-view="sun" title="The Sun, Earth and ARIEL in one view">Sun view</button>
+      </div>
+      <div class="seg" role="group" aria-label="Simulation speed">
+        <span>Time</span>
+        <button type="button" data-warp="live">Live</button>
+        <button type="button" data-warp="60">60×</button>
+        <button type="button" data-warp="600">600×</button>
+        <button type="button" data-warp="3600">3600×</button>
+      </div>
+      <p class="hud-speed" id="hudSpeed"></p>
+      <p class="hud-time" id="hudTime"></p>
+      <p class="hud-note"><a id="hudMore" href="#" target="_blank" rel="noopener noreferrer" hidden></a><a href="/orbits">How this works</a></p>
+    </div>
+  </aside>

@@ -2,12 +2,33 @@
 
 Writing rule for this file: short sentences, active voice, real examples.
 
-Images are never listed by filename. Each image slot has a name like
-"cubesat-thermal-model-1", and the site shows the real picture once you add
-static/images/cubesat-thermal-model-1.jpg (.jpeg, .png and .webp also work).
+HOW TO ADD A PROJECT
+  1. Copy the template at the top of PROJECTS, paste it where you want the
+     project to appear (the list order is the order of the project tabs),
+     and remove the leading "# " from each line.
+  2. Fill in the title, blurb and bullets.
+  3. List its skills by name, exactly as they're written in SKILLS below
+     (capitals and extra spaces don't matter). The skill map draws the
+     links for you.
+  4. Run  python PortfolioWebsite.py --check  to see the map as text and
+     catch any skill name that doesn't match.
 
-Skills link to projects by id. Every id in a project's "skills" list must
-exist in SKILLS, and the app refuses to start if one doesn't.
+HOW TO REMOVE A PROJECT
+  Delete its { ... } block from PROJECTS. Skills that no other project uses
+  drop off the map on their own, so you never have to clean up SKILLS.
+
+HOW TO ADD A SKILL
+  Add its name under a group in SKILLS (or start a new group), then list it
+  in a project's "skills". If you type a skill in a project that isn't in
+  SKILLS, the site still runs: it shows the skill under "Other" and prints a
+  warning with the closest match, so you can fix a typo or add it properly.
+
+PICTURES
+  Images are never listed by filename. Each project gets a short name (its
+  "slug"), made from the title unless you set one: "Ex-Alta 3 thermal model"
+  becomes "ex-alta-3-thermal-model". Add static/images/<slug>-1.jpg, -2.jpg
+  and so on (.jpeg, .png and .webp also work). --check prints each slug.
+  Keep a project's slug the same if you rename it, so its pictures still match.
 """
 from markupsafe import Markup
 
@@ -20,67 +41,86 @@ def _g(lo, hi):
     ).format(lo, hi)
 
 
+# Outside websites the site links to. Change a link here and it changes everywhere.
+LINKS = {
+    "AlbertaSat": "https://albertasat.ca/",
+    "Ex-Alta 3": "https://albertasat.ca/ex-alta-3/",
+    "ARIEL": "https://www.esa.int/Science_Exploration/Space_Science/Ariel",
+}
+
+
+def _a(text, key):
+    """A link to one of the LINKS above, opening in a new tab."""
+    return Markup('<a href="{}" target="_blank" rel="noopener noreferrer">{}</a>').format(LINKS[key], text)
+
+
 SITE = {
     "name": "Robert Laes",
     "headline": "I build thermal models and test hardware for spacecraft.",
-    "intro": (
-        "I study mechanical engineering at the University of Alberta. I lead the "
-        "thermal team on AlbertaSat's CubeSat, and on co-op at Blue Sky Spectroscopy "
-        "I design, machine and wire cryogenic test hardware for ESA's ARIEL mission."
-    ),
-    "open_to": "I'm looking for a summer 2027 aerospace internship or co-op, from May 2027 for 4 to 12 months.",
+    "intro": Markup(
+        "Mechanical engineering student at the University of Alberta. I lead the thermal "
+        "team on {}'s Ex-Alta 3 CubeSat and build cryogenic test hardware for {} "
+        "at Blue Sky Spectroscopy."
+    ).format(_a("AlbertaSat", "AlbertaSat"), _a("ESA's ARIEL mission", "ARIEL")),
+    "open_to": "Available May 2027 for a 4 to 12 month aerospace internship or co-op.",
     "about": [
-        "I like work I can hold. On AlbertaSat I lead an 8-person thermal team. "
-        "I build the satellite's thermal model in Ansys Thermal Desktop, and I run "
-        "the vacuum chamber that tests the hardware.",
-        "At Blue Sky Spectroscopy I design and machine test jigs. I also built a "
-        "relief valve and rewired a large cryostat that will test hardware for "
-        "ESA's ARIEL telescope. My first co-op, at J.R. Paine & Associates, put me "
-        "on construction sites running more than 20 soil compaction tests a day.",
+        "I like work I can hold. What I enjoy most is the full design cycle, from CAD "
+        "and analysis through machining, assembly and test. Student teams gave me that "
+        "early, first on STARR's rocket and now leading thermal on AlbertaSat's Ex-Alta 3.",
         "I want a career in Canadian aerospace. Outside work I hike, rock climb, "
         "ride and fix my own bike, play guitar and chess, and read aerospace "
         "history. I'm also learning French.",
     ],
     # Fill these in and the buttons appear in the Contact section.
-    "email": "",
-    "linkedin": "",
+    "email": "laes@ualberta.ca",
+    "linkedin": "https://www.linkedin.com/in/robert-laes",
     "github": "https://github.com/Robert-Laes",
     "repo": "https://github.com/Robert-Laes/PortfolioWebsite",
 }
 
-SKILL_GROUPS = ["Thermal and space", "Analysis", "Design and fabrication", "Test and electrical", "Software"]
-
-SKILLS = [
-    {"id": "sc-thermal", "name": "Spacecraft thermal control", "group": "Thermal and space"},
-    {"id": "heat-transfer", "name": "Heat transfer", "group": "Thermal and space"},
-    {"id": "tcc", "name": "Contact conductance", "group": "Thermal and space"},
-    {"id": "orbits", "name": "Orbital mechanics", "group": "Thermal and space"},
-    {"id": "thermal-desktop", "name": "Ansys Thermal Desktop", "group": "Analysis"},
-    {"id": "fea", "name": "Modal FEA in Ansys Mechanical", "group": "Analysis"},
-    {"id": "hand-calcs", "name": "Hand calculations", "group": "Analysis"},
-    {"id": "literature", "name": "Literature review", "group": "Analysis"},
-    {"id": "solidworks", "name": "SolidWorks (CSWA)", "group": "Design and fabrication"},
-    {"id": "fusion", "name": "Autodesk Fusion", "group": "Design and fabrication"},
-    {"id": "autocad", "name": "AutoCAD", "group": "Design and fabrication"},
-    {"id": "gdt", "name": "GD&T to ASME Y14.5-2018", "group": "Design and fabrication"},
-    {"id": "cam", "name": "CAM and CNC machining", "group": "Design and fabrication"},
-    {"id": "printing", "name": "3D printing", "group": "Design and fabrication"},
-    {"id": "dfm", "name": "Design for manufacturing", "group": "Design and fabrication"},
-    {"id": "composites", "name": "Carbon fibre fabrication", "group": "Design and fabrication"},
-    {"id": "tvac", "name": "Thermal vacuum testing", "group": "Test and electrical"},
-    {"id": "cryo", "name": "Cryogenic testing", "group": "Test and electrical"},
-    {"id": "vacuum", "name": "Vacuum and leak testing", "group": "Test and electrical"},
-    {"id": "plc", "name": "PLC programming", "group": "Test and electrical"},
-    {"id": "instrumentation", "name": "Sensors and gauges", "group": "Test and electrical"},
-    {"id": "wiring", "name": "Wiring and fault tracing", "group": "Test and electrical"},
-    {"id": "kicad", "name": "KiCad schematics", "group": "Test and electrical"},
-    {"id": "astm", "name": "ASTM field testing", "group": "Test and electrical"},
-    {"id": "python", "name": "Python", "group": "Software"},
-    {"id": "flask", "name": "Flask", "group": "Software"},
-    {"id": "javascript", "name": "JavaScript", "group": "Software"},
-    {"id": "apps-script", "name": "Google Apps Script", "group": "Software"},
-    {"id": "excel", "name": "Excel", "group": "Software"},
-]
+# Skills, grouped under the headings shown in the "All skills" list.
+# Projects refer to skills by these exact names (capitals and spaces don"t matter).
+# A skill no project uses is simply left off the map.
+SKILLS = {
+    "Thermal and space": [
+        "Spacecraft thermal control",
+        "Heat transfer",
+        "Contact conductance",
+        "Orbital mechanics",
+    ],
+    "Analysis": [
+        "Ansys Thermal Desktop",
+        "Modal FEA in Ansys Mechanical",
+        "Hand calculations",
+        "Literature review",
+    ],
+    "Design and fabrication": [
+        "SolidWorks (CSWA)",
+        "Autodesk Fusion",
+        "AutoCAD",
+        "GD&T to ASME Y14.5-2018",
+        "CAM and CNC machining",
+        "3D printing",
+        "Design for manufacturing",
+        "Carbon fibre fabrication",
+    ],
+    "Test and electrical": [
+        "Thermal vacuum testing",
+        "Cryogenic testing",
+        "Vacuum and leak testing",
+        "PLC programming",
+        "Sensors and gauges",
+        "Wiring and fault tracing",
+        "KiCad schematics",
+        "ASTM field testing",
+    ],
+    "Software": [
+        "Python",
+        "Flask",
+        "JavaScript",
+        "Excel",
+    ],
+}
 
 _TCC_MATH = Markup(
     '<div class="eq">'
@@ -97,51 +137,86 @@ _TCC_MATH = Markup(
 )
 
 PROJECTS = [
+    # Order = order of the project tabs. Strongest aerospace work first, AlbertaSat
+    # and Blue Sky alternating, tested hardware before analysis, non-aerospace last.
+    # ---- Template: copy this block, paste it into the list, remove the "# ". ----
+    # Only "title" is required. Everything else is optional.
+    # {
+    #     "title": "Project title",               # full title, shown on the panel
+    #     "short": "Short name",                  # tab label (defaults to the title)
+    #     "cat": "Design",                        # Spacecraft, Test, Design, Field or Software
+    #     "org": "AlbertaSat",                    # dates come from EXPERIENCE when org matches
+    #     "role": "Thermal Team Lead",
+    #     "blurb": "One or two sentences on what it is and why it mattered.",
+    #     "skills": ["Python", "Heat transfer"],  # names from SKILLS below
+    #     "bullets": [
+    #         "What I did, with a real number or result.",
+    #     ],
+    #     "captions": ["Photo 1 caption", "Photo 2 caption"],  # one per picture slot
+    #     "links": [("Link text", "https://...")],  # optional buttons; use LINKS["ARIEL"] etc.
+    #     "context": "A short note on the team or mission behind the project.",
+    #     "slug": "project-title",               # optional; set it to keep picture names fixed
+    # },
     {
         "slug": "cubesat-thermal-model",
-        "title": "CubeSat thermal model",
-        "short": "CubeSat thermal model",
+        "title": "Ex-Alta 3 thermal model",
+        "short": "Ex-Alta 3 thermal model",
         "cat": "Spacecraft",
         "org": "AlbertaSat",
         "role": "Thermal Team Lead",
         "blurb": (
-            "I model the whole satellite to find its hottest and coldest orbits. "
-            "I presented the results to the Canadian Space Agency at the Critical Design Review."
+            "I model Ex-Alta 3, AlbertaSat's next CubeSat, to find its hottest and coldest "
+            "orbits. I presented the results to the Canadian Space Agency at the Critical Design Review."
         ),
-        "skills": ["sc-thermal", "heat-transfer", "thermal-desktop", "autocad", "orbits"],
+        "skills": ["Spacecraft thermal control", "Heat transfer", "Ansys Thermal Desktop", "AutoCAD", "Orbital mechanics"],
         "bullets": [
             "I build the satellite geometry in AutoCAD and run finite-difference thermal simulations in Ansys Thermal Desktop.",
             "I run orbital cases to find the worst hot and cold conditions, then check each component against its temperature limits.",
             "I work with subsystem leads to fit thermal control features into their designs.",
-            "I presented the hot and cold cases at the satellite's CDR for the CSA. The satellite is now in assembly, integration and test.",
+            "I presented the hot and cold cases at the satellite's CDR for the CSA. The satellite is now in assembly, integration and test, and is planned to launch on a SpaceX Falcon 9 into a sun-synchronous orbit.",
             "When Thermal Desktop froze on a read-only file, I traced it to a crashed acad.exe process that still held the file lock.",
         ],
+        "context": Markup(
+            "{} is the University of Alberta's student satellite team. Students design, build "
+            "and test its satellites, and the team launched Alberta's first satellite, Ex-Alta 1, in 2017. "
+            "Ex-Alta 3 is a 3U CubeSat, about 10 × 10 × 34 cm, designed and built by students under the "
+            "Canadian Space Agency's CubeSats Initiative. It will carry a fluxgate magnetometer to measure "
+            "magnetic fields in the ionosphere and the Iris multispectral imager to map snow and ice."
+        ).format(_a("AlbertaSat", "AlbertaSat")),
         "captions": ["Thermal model overview", "Hot and cold case results", "CDR slide"],
         "model3d": True,
+        "track": ("ex3", "Track Ex-Alta 3 in the orbit view"),
+        "links": [("Ex-Alta 3 on AlbertaSat's site", LINKS["Ex-Alta 3"])],
     },
     {
-        "slug": "contact-conductance",
-        "title": "Bolted-joint conductance in a CubeSat stack",
-        "short": "Joint conductance",
-        "cat": "Spacecraft",
-        "org": "AlbertaSat",
-        "role": "Thermal Team Lead",
+        "slug": "ariel-test-jig",
+        "title": "ARIEL test jigs and resonance check",
+        "short": "ARIEL test jigs",
+        "cat": "Design",
+        "org": "Blue Sky Spectroscopy",
+        "role": "Mechanical engineering co-op",
         "blurb": (
-            "Heat in a CubeSat's PC/104 board stack has to cross bolted joints, and no "
-            "datasheet gives you those numbers. I pulled them from the literature and "
-            "bounded the uncertainty."
+            "The cryostat's cryocooler and compressor vibrate at fixed frequencies. I designed "
+            "and machined six jigs for ARIEL testing and used FEA to keep their natural modes "
+            "away from those frequencies, so vibration doesn't show up as measurement noise."
         ),
-        "skills": ["tcc", "sc-thermal", "heat-transfer", "literature", "thermal-desktop"],
-        "math": _TCC_MATH,
+        "skills": ["Modal FEA in Ansys Mechanical", "Python", "Autodesk Fusion", "CAM and CNC machining", "GD&T to ASME Y14.5-2018", "Cryogenic testing"],
         "bullets": [
-            Markup("I estimated the conductance of an M3 aluminium nut on a stainless rod at {}.").format(_g("0.005", "0.01")),
-            Markup("I compared aluminium and stainless washers in vacuum. Aluminium washers gave {}.").format(_g("0.092", "0.149")),
-            Markup("I bounded chip-to-board conductance at {}, depending on the package, and I'm applying it to the Xiphos Q7S processor board.").format(_g("0.05", "1.0")),
-            "I compared thermal interface materials for vacuum tests near optics: silicone-free pads, graphite foil and indium foil.",
-            "My sources include Gilmore's Spacecraft Thermal Control Handbook, Bi et al. (2020), an ALBA Synchrotron paper from IPAC'25 and NASA CR-75148.",
+            "I modelled the jigs in Autodesk Fusion, wrote the CAM toolpaths and made them on the CNC mill and lathe.",
+            "I ran modal FEA in Ansys Mechanical, scripted in Python, and compared each jig's natural frequencies with the cryocooler and compressor driving frequencies.",
+            "I drew the parts to ASME Y14.5-2018.",
+            "The jigs hold ARIEL cryoharnesses and heatsinks during cryogenic tests.",
         ],
-        "status": "These are literature estimates. I haven't compared them with chamber data yet.",
-        "captions": ["PC/104 stack model", "Joint conductance comparison", "Q7S board"],
+        "context": Markup(
+            "{} (Atmospheric Remote-sensing Infrared Exoplanet Large-survey) is ESA's mission "
+            "to study the atmospheres of about a thousand planets orbiting other stars: what "
+            "they're made of, their clouds, and how their weather changes. It's planned to launch "
+            "in 2031 on Ariane 6 from Europe's Spaceport in French Guiana, into a halo orbit around "
+            "Sun–Earth L2."
+        ).format(_a("ARIEL", "ARIEL")),
+        "captions": ["Jig CAD", "Mode shape", "Machined jig"],
+        "model3d": True,
+        "links": [("ARIEL at ESA", LINKS["ARIEL"])],
     },
     {
         "slug": "tvac-recommissioning",
@@ -154,7 +229,7 @@ PROJECTS = [
             "I brought AlbertaSat's thermal vacuum chamber back online, automated its "
             "thermal cycles and cut about two hours of manual work from every test."
         ),
-        "skills": ["tvac", "plc", "instrumentation", "vacuum", "wiring"],
+        "skills": ["Thermal vacuum testing", "PLC programming", "Sensors and gauges", "Vacuum and leak testing", "Wiring and fault tracing"],
         "bullets": [
             "I wrote the PLC code that runs the chamber's thermal cycles.",
             "The old setup logged thermocouples by screen-capturing the control software. I moved logging into the PLC's own memory, which saves about 2 hours per test and removes copying errors.",
@@ -164,39 +239,17 @@ PROJECTS = [
         "captions": ["TVAC chamber", "PLC logging setup", "Thermocouple data"],
     },
     {
-        "slug": "ariel-test-jig",
-        "title": "ARIEL test jigs and resonance check",
-        "short": "ARIEL test jigs",
-        "cat": "Design",
-        "org": "Blue Sky Spectroscopy",
-        "role": "Research Associate (co-op)",
-        "blurb": (
-            "The cryostat's chiller and compressor vibrate at fixed frequencies. I design "
-            "and machine jigs for ARIEL hardware and use FEA to keep their natural modes "
-            "away from those frequencies, so vibration doesn't show up as measurement noise."
-        ),
-        "skills": ["fea", "python", "fusion", "cam", "gdt", "cryo"],
-        "bullets": [
-            "I model the jigs in Autodesk Fusion, write the CAM toolpaths and machine them.",
-            "I run modal FEA in Ansys Mechanical, scripted in Python, and compare each jig's fundamental modes with the driving frequencies.",
-            "I draw the parts to ASME Y14.5-2018.",
-            "The jigs hold ARIEL cryoharnesses and heatsinks during cryogenic tests.",
-        ],
-        "captions": ["Jig CAD", "Mode shape", "Machined jig"],
-        "model3d": True,
-    },
-    {
         "slug": "overpressure-valve",
         "title": "Vacuum-rated overpressure valve",
         "short": "Overpressure valve",
         "cat": "Design",
         "org": "Blue Sky Spectroscopy",
-        "role": "Research Associate (co-op)",
+        "role": "Mechanical engineering co-op",
         "blurb": (
             "A cryostat needs a safe way to vent if pressure builds. I designed, "
             "prototyped and machined a relief valve that fits the cryostat's tight space."
         ),
-        "skills": ["fusion", "hand-calcs", "printing", "cam", "gdt", "vacuum", "cryo"],
+        "skills": ["Autodesk Fusion", "Hand calculations", "3D printing", "CAM and CNC machining", "GD&T to ASME Y14.5-2018", "Vacuum and leak testing", "Cryogenic testing"],
         "bullets": [
             "I designed the valve in Autodesk Fusion around off-the-shelf parts.",
             "I sized the release spring by hand calculation.",
@@ -211,18 +264,43 @@ PROJECTS = [
         "short": "Cryostat rewiring",
         "cat": "Test",
         "org": "Blue Sky Spectroscopy",
-        "role": "Research Associate (co-op)",
+        "role": "Mechanical engineering co-op",
         "blurb": (
             "I rewired a large-volume cryostat to get it ready for ARIEL hardware tests, "
             "and I mapped every instrumentation channel along the way."
         ),
-        "skills": ["wiring", "kicad", "excel", "instrumentation", "vacuum", "cryo"],
+        "skills": ["Wiring and fault tracing", "KiCad schematics", "Excel", "Sensors and gauges", "Vacuum and leak testing", "Cryogenic testing"],
         "bullets": [
             "I mapped the instrumentation pinouts and drew the wiring schematics in Excel and KiCad.",
             "I tested every signal channel for continuity before reassembly.",
             "I reassembled and modified the cryostat, then ran pump-down and helium leak tests.",
         ],
         "captions": ["Wiring schematic", "Channel map", "Reassembled cryostat"],
+        "links": [("ARIEL at ESA", LINKS["ARIEL"])],
+    },
+    {
+        "slug": "contact-conductance",
+        "title": "Bolted-joint conductance in a CubeSat stack",
+        "short": "Joint conductance",
+        "cat": "Spacecraft",
+        "org": "AlbertaSat",
+        "role": "Thermal Team Lead",
+        "blurb": (
+            "Heat in a CubeSat's PC/104 board stack has to cross bolted joints, and no "
+            "datasheet gives you those numbers. I pulled them from the literature and "
+            "bounded the uncertainty."
+        ),
+        "skills": ["Contact conductance", "Spacecraft thermal control", "Heat transfer", "Literature review", "Ansys Thermal Desktop"],
+        "math": _TCC_MATH,
+        "bullets": [
+            Markup("I estimated the conductance of an M3 aluminium nut on a stainless rod at {}.").format(_g("0.005", "0.01")),
+            Markup("I compared aluminium and stainless washers in vacuum. Aluminium washers gave {}.").format(_g("0.092", "0.149")),
+            Markup("I bounded chip-to-board conductance at {}, depending on the package, and I'm applying it to the Xiphos Q7S processor board.").format(_g("0.05", "1.0")),
+            "I compared thermal interface materials for vacuum tests near optics: silicone-free pads, graphite foil and indium foil.",
+            "My sources include Gilmore's Spacecraft Thermal Control Handbook, Bi et al. (2020), an ALBA Synchrotron paper from IPAC'25 and NASA CR-75148.",
+        ],
+        "status": "These are literature estimates. I haven't compared them with chamber data yet.",
+        "captions": ["PC/104 stack model", "Joint conductance comparison", "Q7S board"],
     },
     {
         "slug": "starr-rocketry",
@@ -235,7 +313,7 @@ PROJECTS = [
             "On the University of Alberta's rocketry team I built hardware that has to "
             "survive a launch and then let go of the payload at the right moment."
         ),
-        "skills": ["solidworks", "dfm", "composites"],
+        "skills": ["SolidWorks (CSWA)", "Design for manufacturing", "Carbon fibre fabrication"],
         "bullets": [
             "I co-developed a payload release mechanism with the payload and mechanical teams. It lets the payload deploy on its own at peak altitude.",
             "I designed the stand-off rail guides in SolidWorks and drew the manufacturing package with DFM in mind.",
@@ -243,40 +321,6 @@ PROJECTS = [
         ],
         "captions": ["Payload release mechanism", "Rail guide CAD", "Test airframe"],
         "model3d": True,
-    },
-    {
-        "slug": "compaction-testing",
-        "title": "Backfill compaction testing",
-        "short": "Field testing",
-        "cat": "Field",
-        "org": "J.R. Paine & Associates",
-        "role": "Quality control co-op",
-        "blurb": (
-            "I tested soil compaction on active construction sites and decided on the "
-            "spot whether the backfill passed."
-        ),
-        "skills": ["astm"],
-        "bullets": [
-            "I ran more than 20 compaction and moisture tests a day across five job sites with a balloon density volumeter, following ASTM procedures.",
-            "I checked each result against City of Edmonton requirements and took failures straight to the site foreman or project manager to arrange rework and a retest.",
-            "I drove the company vehicle between and around active sites.",
-        ],
-        "captions": ["Balloon density test", "Job site", "Results log"],
-    },
-    {
-        "slug": "onboarding-automation",
-        "title": "Onboarding email automation",
-        "short": "Onboarding script",
-        "cat": "Software",
-        "org": "AlbertaSat",
-        "role": "Team member",
-        "blurb": "I wrote a Google Apps Script that sends AlbertaSat's onboarding emails, so nobody has to send them by hand.",
-        "skills": ["apps-script"],
-        "bullets": [
-            "I wrote it in Google Apps Script.",
-            "It sends the onboarding emails new team members need.",
-        ],
-        "captions": ["Script overview", "Example email", "Workflow"],
     },
     {
         "slug": "portfolio-site",
@@ -289,26 +333,45 @@ PROJECTS = [
             "I built this site as a project in its own right. A real orbit simulation "
             "runs behind the page."
         ),
-        "skills": ["python", "flask", "javascript", "orbits"],
+        "skills": ["Python", "Flask", "JavaScript", "Orbital mechanics"],
         "bullets": [
             "The background propagates orbits with Kepler's equation and J2 drift, lit by the real Sun and turning with the real Earth.",
-            "The ISS uses the latest elements from CelesTrak, fetched by the Flask server.",
-            "Zoom out to see the Moon's orbit, Sun–Earth L2 and ARIEL's planned halo orbit.",
-            "I colour each orbit by its thermal environment: gold in sunlight, blue in Earth's shadow.",
+            "It shows two spacecraft I've worked on: Ex-Alta 3 in its planned orbit, and ARIEL on a halo orbit around Sun–Earth L2 past the Moon.",
+            "I colour the orbit by its thermal environment: gold in sunlight, blue in Earth's shadow.",
+            Markup('A separate <a href="/orbits">orbits page</a> shows the live numbers and every equation behind them.'),
         ],
-        "link": ("View the source on GitHub", SITE["repo"]),
+        "links": [("View the source on GitHub", SITE["repo"])],
         "captions": ["Site overview", "Orbit view", "Skill map"],
+    },
+    {
+        "slug": "compaction-testing",
+        "title": "Backfill compaction testing",
+        "short": "Field testing",
+        "cat": "Field",
+        "org": "J.R. Paine & Associates",
+        "role": "Quality control co-op",
+        "blurb": (
+            "I tested soil compaction on active construction sites and decided on the "
+            "spot whether the backfill passed."
+        ),
+        "skills": ["ASTM field testing"],
+        "bullets": [
+            "I ran more than 20 compaction and moisture tests a day across five job sites with a balloon density volumeter, following ASTM procedures.",
+            "I checked each result against City of Edmonton requirements and took failures straight to the site foreman or project manager to arrange rework and a retest.",
+            "I drove the company vehicle between and around active sites.",
+        ],
+        "captions": ["Balloon density test", "Job site", "Results log"],
     },
 ]
 
 EXPERIENCE = [
     {
-        "role": "Research Associate (co-op)",
+        "role": "Mechanical Engineering Co-op, Cryogenic Test Hardware",
         "org": "Blue Sky Spectroscopy",
         "place": "Lethbridge, AB",
         "dates": "May to December 2026",
         "bullets": [
-            "I design and machine cryogenic test jigs for ESA's ARIEL mission, and I run modal FEA in Ansys Mechanical to keep them clear of the chiller's driving frequencies.",
+            "I design and machine cryogenic test jigs for ESA's ARIEL mission, and I run modal FEA in Ansys Mechanical to keep them clear of the cryocooler's and compressor's driving frequencies.",
             "I designed, prototyped and machined a vacuum-rated overpressure valve for the cryostat's safety system.",
             "I rewired a large-volume cryostat, drew its schematics in Excel and KiCad, and ran pump-down and helium leak tests.",
             "I build thermal models in LTspice.",
@@ -354,18 +417,36 @@ EDUCATION = {
     "program": "Mechanical Engineering, class of 2028",
     "place": "Edmonton, AB",
     "gpa": "3.9 / 4.0",
-    "details": [
+    "awards": [
+        "Dean's Citation in Engineering, three years running",
+        "Laurence Decore Award for Student Leadership (2025)",
         "Jason Lang Scholarship",
-        "CSWA certified in SolidWorks",
+        "Iron Standard and Dr Eric Newell entrance scholarships (2023)",
+    ],
+    "certifications": [
+        "Certified SolidWorks Associate (CSWA)",
         "Security assessed under Canada's Controlled Goods Program",
     ],
+    # Topics covered so far, most relevant first (from the September 2026 transcript)
     "coursework": [
-        "Heat transfer (MEC E 371)",
-        "Advanced strength of materials (MEC E 380)",
-        "Fluid and structural mechanics (MEC E 331)",
-        "Fourier analysis and PDEs (MEC E 300, MATH 300)",
+        "Heat transfer",
+        "Thermodynamics",
+        "Fluid mechanics",
+        "Advanced strength of materials",
+        "Measurements and instrumentation",
+        "Boundary value problems and PDEs",
         "Dynamics",
-        "Mechanics of materials",
+        "Mechanical design and CAD",
+        "Materials science",
+        "Electrical engineering fundamentals",
+    ],
+    # Topics in the winter 2027 term, after the Blue Sky co-op
+    "next_term": [
+        "Applied thermodynamics",
+        "Compressible flow",
+        "Numerical methods",
+        "Mechanical design II",
+        "Mechanics of machines",
     ],
 }
 

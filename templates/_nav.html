@@ -1,0 +1,17 @@
+{# Site menu, shared by every page. Set home=True on the one-page portfolio. #}
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="{{ '#top' if home else '/' }}">Robert Laes</a>
+    <nav class="links" id="links" aria-label="Sections">
+      <a href="{{ '' if home else '/' }}#work">Work</a>
+      <a href="{{ '' if home else '/' }}#skills">Skills</a>
+      <a href="{{ '' if home else '/' }}#education">Education</a>
+      <a href="{{ '' if home else '/' }}#about">About</a>
+      <a href="{{ '' if home else '/' }}#contact">Contact</a>
+      <a href="/orbits"{% if not home %} class="active" aria-current="page"{% endif %}>The orbits</a>
+    </nav>
+    <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
