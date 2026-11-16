@@ -36,11 +36,11 @@ def resume_url():
     return "/static/resume.pdf" if (BASE_DIR / "static" / "resume.pdf").is_file() else None
 
 
-# ---------------------------------------------------------------- projects, skills and the map
+# ---------------------------------------------------------------- projects and skills
 #
 # content.py lists skills by name under group headings, and each project lists
 # the names of the skills it used. Everything below turns that into ids, links
-# and the map, so adding or removing a project only ever means editing content.py.
+# and the skill list, so adding or removing a project only ever means editing content.py.
 
 OTHER_GROUP = "Other"
 
@@ -65,7 +65,7 @@ def _unique(base, taken):
 def load_content():
     """Read PROJECTS and SKILLS from content.py, fill in defaults, and resolve skill names.
 
-    Returns (projects, skills, warnings). Problems that would only spoil the map
+    Returns (projects, skills, warnings). Problems that would only spoil the listing
     (a misspelled or missing skill, a duplicate) become warnings, not crashes.
     """
     warnings, skills, by_key = [], [], {}
@@ -115,7 +115,7 @@ def load_content():
             if sk["id"] not in ids:
                 ids.append(sk["id"])
         if not ids:
-            warnings.append(f'"{p["title"]}" has no skills, so it sits alone on the map.')
+            warnings.append(f'"{p["title"]}" lists no skills.')
         p["skills"] = ids
         projects.append(p)
     return projects, skills, warnings
@@ -141,7 +141,7 @@ for _w in CONTENT_WARNINGS:
 
 
 def check_report():
-    """Plain-text view of the map, printed by  python PortfolioWebsite.py --check"""
+    """Plain-text view of the content, printed by  python PortfolioWebsite.py --check"""
     out = ["Projects, in tab order:"]
     for n, p in enumerate(PROJECTS, 1):
         found = sum(1 for k in range(1, len(p["captions"]) + 1) if image_url(f'{p["slug"]}-{k}'))
@@ -149,21 +149,21 @@ def check_report():
         out.append(f'      pictures: static/images/{p["slug"]}-1.jpg ... -{len(p["captions"])}.jpg  ({found} found)')
         out.append(f'      skills:   {", ".join(SKILLS_BY_ID[s]["name"] for s in p["skills"]) or "(none)"}')
     out.append("")
-    out.append("Skills on the map, by group (number of projects):")
+    out.append("Skills listed, by group (number of projects):")
     for g, items in SKILL_GROUPS:
         counts = [f'{s["name"]} ({sum(s["id"] in p["skills"] for p in PROJECTS)})' for s in items]
         out.append(f"  {g}: " + ", ".join(counts))
     unused = [s["name"] for s in SKILLS if s["id"] not in USED_SKILLS]
     if unused:
         out.append("")
-        out.append("In SKILLS but used by no project, so not on the map:")
+        out.append("In SKILLS but used by no project, so not shown:")
         out.append("  " + ", ".join(unused))
     out.append("")
     if CONTENT_WARNINGS:
         out.append(f"{len(CONTENT_WARNINGS)} thing(s) to fix:")
         out += ["  - " + w for w in CONTENT_WARNINGS]
     else:
-        out.append("All skill names match. The map is good to go.")
+        out.append("All skill names match.")
     return "\n".join(out)
 
 

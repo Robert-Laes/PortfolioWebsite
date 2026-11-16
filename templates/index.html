@@ -51,7 +51,7 @@
     <section class="section" id="work">
       <header class="sec-head">
         <h2>Selected work</h2>
-        <p class="sec-sub">Pick a project from the strip or straight from the map. The map joins each project to the skills it used, so click a skill to light up every project where I used it.</p>
+        <p class="sec-sub">Pick a project from the strip, or step through them with the arrows. Each project lists the skills it used; the full set is alongside.</p>
       </header>
 
       <div class="work" id="curtain">
@@ -60,7 +60,7 @@
           <div class="tabs" role="tablist" aria-label="Projects">
             {% for p in projects %}
             {% set cover = img(p.slug ~ "-1") %}
-            <button class="tab{{ ' open' if loop.first }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" data-skills="{{ p.skills|join(' ') }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}"{% if cover %} style="background-image: linear-gradient(rgba(6,9,20,0.7), rgba(6,9,20,0.88)), url('{{ cover }}')"{% endif %}>
+            <button class="tab{{ ' open' if loop.first }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}"{% if cover %} style="background-image: linear-gradient(rgba(247,244,238,0.9), rgba(247,244,238,0.96)), url('{{ cover }}')"{% endif %}>
               <span class="tab-cat">{{ p.cat }}</span>
               <span class="tab-title">{{ p.short }}</span>
             </button>
@@ -117,7 +117,7 @@
                 {% if p.bullets %}<ul class="detail-list">{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
                 {% if p.status %}<p class="status">{{ p.status }}</p>{% endif %}
                 <div class="skill-chips" aria-label="Skills used">
-                  {% for sid in p.skills %}<button type="button" class="skill-chip" data-skill="{{ sid }}">{{ skills_by_id[sid].name }}</button>{% endfor %}
+                  {% for sid in p.skills %}<span class="skill-chip">{{ skills_by_id[sid].name }}</span>{% endfor %}
                 </div>
                 {% if p.track or p.links %}<div class="panel-actions">
                   {% if p.track %}<button class="btn" type="button" data-track="{{ p.track[0] }}">{{ p.track[1] }}</button>{% endif %}
@@ -129,36 +129,22 @@
           {% endfor %}
         </div>
 
-        <!-- the skill map sits beside the open project, like a note next to its graph view -->
-        <div class="map" id="skills">
-          <div class="map-head">
-            <h3>Skill map</h3>
-            <p class="graph-legend"><span class="dot-gold"></span>Project <span class="dot-frost"></span>Skill</p>
+        <!-- Skills, as a plain grouped list beside the open project -->
+        <aside class="skills" id="skills">
+          <h3>Skills</h3>
+          <p class="skills-sub">Across the projects on the left. Each project lists the ones it used.</p>
+          <div class="skill-groups">
+            {% for group, items in skill_groups %}
+            <div class="skill-group">
+              <h4>{{ group }}</h4>
+              <ul>{% for s in items %}<li>{{ s.name }}</li>{% endfor %}</ul>
+            </div>
+            {% endfor %}
           </div>
-          <div class="map-context" id="panelContext" aria-live="polite"></div>
-          <div class="graph-box">
-            <svg id="graph" viewBox="0 0 1000 640" role="img" aria-labelledby="graphTitle graphDesc">
-              <title id="graphTitle">Map of projects and the skills they used</title>
-              <desc id="graphDesc">Gold points are projects and blue points are skills. The list of all skills below the projects gives the same links as text.</desc>
-            </svg>
-          </div>
-          <p class="map-hint">Hover a point to trace its links, click to pin it, drag to move it.</p>
-        </div>
+        </aside>
         </div>
       </div>
 
-      <details class="skill-index">
-        <summary>All skills, by group</summary>
-        <div class="skill-groups">
-          {% for group, items in skill_groups %}
-          <div class="panel-group">
-            <p class="panel-g">{{ group }}</p>
-            <ul>{% for s in items %}<li><button type="button" class="skill-link" data-skill="{{ s.id }}">{{ s.name }}</button></li>{% endfor %}</ul>
-          </div>
-          {% endfor %}
-        </div>
-      </details>
-      <script type="application/json" id="graphData">{{ graph|tojson }}</script>
     </section>
 
     <!-- Education -->
@@ -190,37 +176,43 @@
       <header class="sec-head"><h2>About me</h2></header>
       {% set has_portrait = img("portrait") %}
       {% set show_portrait = has_portrait or config.DEBUG %}
-      {# grid areas: photo and contact share the left column on wide screens; on phones it's photo, text, contact #}
+      {# Three balanced columns (portrait, prose, short facts), then contact as a full-width band.
+         The band is what stops the old layout's dead corner: nothing is left hanging beside a tall column. #}
       <div class="about{{ '' if show_portrait else ' no-portrait' }}">
         {% if show_portrait %}<div class="portrait">{{ media("portrait", "Portrait of Robert Laes") }}</div>{% endif %}
         <div class="about-text">
           {% for para in site.about %}<p>{{ para }}</p>{% endfor %}
-          <div class="about-lists">
-            <div>
-              <h3>Languages</h3>
-              <ul class="plain">
-                {% for lang, level in languages %}<li>{{ lang }}{% if level %}<span class="dim">, {{ level }}</span>{% endif %}</li>{% endfor %}
-              </ul>
-            </div>
-            <div>
-              {% set now = reading|selectattr(2, "equalto", "now")|list %}
-              {% set later = reading|rejectattr(2, "equalto", "now")|list %}
-              {% if now %}<h3>Reading now</h3>
-              <ul class="plain">{% for title, author, _ in now %}<li><i>{{ title }}</i><span class="dim">, {{ author }}</span></li>{% endfor %}</ul>{% endif %}
-              {% if later %}<h3 class="{{ 'sub-h' if now }}">Up next</h3>
-              <ul class="plain">{% for title, author, _ in later %}<li><i>{{ title }}</i><span class="dim">, {{ author }}</span></li>{% endfor %}</ul>{% endif %}
-            </div>
-          </div>
         </div>
-        <!-- Contact: the one place my details appear; the menu's Contact link and "Get in touch" land here -->
-        <div class="contact-block" id="contact">
-          <h3>Get in touch</h3>
-          <p class="dim">Happy to talk spacecraft thermal work, cryogenic test hardware, or a summer 2027 role.</p>
-          <div class="contact-links">
-            {% if site.email %}<a class="btn" href="mailto:{{ site.email }}">{{ icon("gmail") }}<span>Email</span><span class="btn-sub">{{ site.email }}</span></a>{% endif %}
-            {% if site.linkedin %}<a class="btn" href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">{{ icon("linkedin") }}<span>LinkedIn</span></a>{% endif %}
-            {% if site.github %}<a class="btn" href="{{ site.github }}" target="_blank" rel="noopener noreferrer">{{ icon("github") }}<span>GitHub</span></a>{% endif %}
+        {# Two fact groups: languages, and reading. Keeping reading's two lists in one group means the
+           column packs tightly instead of leaving a gap under the taller neighbour. #}
+        {% set now = reading|selectattr(2, "equalto", "now")|list %}
+        {% set later = reading|rejectattr(2, "equalto", "now")|list %}
+        <aside class="about-facts">
+          <div class="fact">
+            <h3>Languages</h3>
+            <ul class="plain">
+              {% for lang, level in languages %}<li>{{ lang }}{% if level %}<span class="dim">, {{ level }}</span>{% endif %}</li>{% endfor %}
+            </ul>
           </div>
+          <div class="fact">
+            {% if now %}<h3>Reading now</h3>
+            <ul class="plain">{% for title, author, _ in now %}<li><i>{{ title }}</i><span class="dim">, {{ author }}</span></li>{% endfor %}</ul>{% endif %}
+            {% if later %}<h3 class="{{ 'sub-h' if now }}">Up next</h3>
+            <ul class="plain">{% for title, author, _ in later %}<li><i>{{ title }}</i><span class="dim">, {{ author }}</span></li>{% endfor %}</ul>{% endif %}
+          </div>
+        </aside>
+      </div>
+
+      <!-- Contact: the one place my details appear; the menu's Contact link and "Get in touch" land here -->
+      <div class="contact-band" id="contact">
+        <div class="contact-say">
+          <h3>Get in touch</h3>
+          <p>Happy to talk spacecraft thermal work, cryogenic test hardware, or a summer 2027 role.</p>
+        </div>
+        <div class="contact-links">
+          {% if site.email %}<a class="btn" href="mailto:{{ site.email }}">{{ icon("gmail") }}<span>Email</span><span class="btn-sub">{{ site.email }}</span></a>{% endif %}
+          {% if site.linkedin %}<a class="btn" href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">{{ icon("linkedin") }}<span>LinkedIn</span></a>{% endif %}
+          {% if site.github %}<a class="btn" href="{{ site.github }}" target="_blank" rel="noopener noreferrer">{{ icon("github") }}<span>GitHub</span></a>{% endif %}
         </div>
       </div>
     </section>

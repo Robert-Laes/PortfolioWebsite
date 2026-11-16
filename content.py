@@ -10,12 +10,12 @@ HOW TO ADD A PROJECT
   3. List its skills by name, exactly as they're written in SKILLS below
      (capitals and extra spaces don't matter). The skill map draws the
      links for you.
-  4. Run  python PortfolioWebsite.py --check  to see the map as text and
-     catch any skill name that doesn't match.
+  4. Run  python PortfolioWebsite.py --check  to list every project with its
+     skills and pictures, and catch any skill name that doesn't match.
 
 HOW TO REMOVE A PROJECT
   Delete its { ... } block from PROJECTS. Skills that no other project uses
-  drop off the map on their own, so you never have to clean up SKILLS.
+  drop off the site on their own, so you never have to clean up SKILLS.
 
 HOW TO ADD A SKILL
   Add its name under a group in SKILLS (or start a new group), then list it
@@ -80,7 +80,7 @@ SITE = {
 
 # Skills, grouped under the headings shown in the "All skills" list.
 # Projects refer to skills by these exact names (capitals and spaces don"t matter).
-# A skill no project uses is simply left off the map.
+# A skill no project uses is simply not shown.
 SKILLS = {
     "Thermal and space": [
         "Spacecraft thermal control",

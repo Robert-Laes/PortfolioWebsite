@@ -32,7 +32,7 @@
   // amplitude ratio ay/ax = k = 3.187, period 2π/λ = 177.6 days (λ = 2.057 per year/2π). ay is sized so
   // the Sun-spacecraft-Earth angle peaks near 30°; ESA hasn't published the flight orbit's amplitudes.
   var HALO = { ax: 270000, ay: 860000, az: 500000, period: 177.6 * 86400 };
-  var NEAR_KM = 13500, FAR_KM = 1300000; // near view frames a low orbit; far view reaches past L2
+  var NEAR_KM = 13500, FAR_KM = 1680000; // near view frames a low orbit; far view reaches past L2
   var DEG = Math.PI / 180, TAU = Math.PI * 2;
 
   var reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -243,23 +243,23 @@
       // fading out as that block slides up under the menu bar
       var r = heroSpace.getBoundingClientRect(), navB = 64;
       cx = r.left + r.width / 2; cy = r.top + r.height / 2;
-      sceneR = Math.min(0.62 * r.width, 0.5 * r.height);
+      sceneR = Math.min(0.72 * r.width, 0.56 * r.height);
       var gone = Math.min(1, Math.max(0, (navB - r.top) / (r.height * 0.8)));
       dim = 1 - smoothstep(gone);
       var kmS = Math.exp(lerp(Math.log(NEAR_KM), Math.log(FAR_KM), ze));
       scale = sceneR / kmS;
-      focus = [F.L2.x * 0.62 * ze, F.L2.y * 0.62 * ze, F.L2.z * 0.62 * ze];
+      focus = [F.L2.x * 0.52 * ze, F.L2.y * 0.52 * ze, F.L2.z * 0.52 * ze];
       return;
     }
     var p = heroProgress();
-    var heroX = 0.7 * W, heroY = 0.5 * H, heroR = Math.min(0.25 * W, 0.41 * H);
+    var heroX = 0.7 * W, heroY = 0.5 * H, heroR = Math.min(0.31 * W, 0.47 * H);
     // scrolling down slides the scene off to the left and fades it out by the end of the hero
     cx = heroX - smoothstep(p) * (heroX + heroR * 0.4);
     cy = heroY;
     sceneR = heroR;
     var km = Math.exp(lerp(Math.log(NEAR_KM), Math.log(FAR_KM), ze));
     scale = sceneR / km;
-    focus = [F.L2.x * 0.62 * ze, F.L2.y * 0.62 * ze, F.L2.z * 0.62 * ze];   // a little nearer L2 than halfway, so the halo stays clear of the hero text
+    focus = [F.L2.x * 0.52 * ze, F.L2.y * 0.52 * ze, F.L2.z * 0.52 * ze];   // a little past halfway to L2, so the halo stays clear of the hero text
     dim = 1 - smoothstep(Math.min(1, p / 0.9));
   }
 
@@ -275,13 +275,14 @@
   resize();
 
   /* ---------- stars and Sun, both at infinity ---------- */
+  // A star chart, not a starfield: few points, drawn as small crosses in ink.
   var stars = [];
   (function () {
     var seed = 7;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    for (var k = 0; k < 1400; k++) {
+    for (var k = 0; k < 260; k++) {
       var z = 2 * rnd() - 1, phi = TAU * rnd(), rr = Math.sqrt(1 - z * z);
-      stars.push({ v: [rr * Math.cos(phi), rr * Math.sin(phi), z], b: Math.pow(rnd(), 3.2), warm: rnd() < 0.25 });
+      stars.push({ v: [rr * Math.cos(phi), rr * Math.sin(phi), z], b: Math.pow(rnd(), 2.4) });
     }
   })();
 
@@ -293,117 +294,118 @@
   }
 
   function drawStars() {
-    var styles = [["rgba(200,210,230,0.3)", 0.9], ["rgba(220,228,240,0.55)", 1.2], ["rgba(240,244,250,0.9)", 1.7]];
+    ctx.strokeStyle = "rgba(29,32,36,0.34)";
     for (var k = 0; k < stars.length; k++) {
-      var s = stars[k], p = skyProject(s.v);
-      if (!p || p.x < -2 || p.y < -2 || p.x > W + 2 || p.y > H + 2) { continue; }
-      var q = s.b > 0.55 ? 2 : s.b > 0.18 ? 1 : 0, size = styles[q][1];
-      ctx.fillStyle = s.warm && q === 2 ? "rgba(255,226,180,0.9)" : styles[q][0];
-      ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size);
+      var st = stars[k], p = skyProject(st.v);
+      if (!p || p.x < -4 || p.y < -4 || p.x > W + 4 || p.y > H + 4) { continue; }
+      var r = 1.4 + st.b * 2.6;
+      ctx.lineWidth = st.b > 0.6 ? 1.2 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(p.x - r, p.y); ctx.lineTo(p.x + r, p.y);
+      ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x, p.y + r);
+      ctx.stroke();
     }
   }
 
   function drawSun(sunDir) {
     var p = skyProject(sunDir);
-    if (p && p.x > -400 && p.x < W + 400 && p.y > -400 && p.y < H + 400) {
-      var glare = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(W, H) * 0.42);
-      glare.addColorStop(0, "rgba(255,214,150,0.16)");
-      glare.addColorStop(0.35, "rgba(255,196,120,0.05)");
-      glare.addColorStop(1, "rgba(255,196,120,0)");
-      ctx.fillStyle = glare; ctx.fillRect(0, 0, W, H);
-      var rDisc = Math.max(3, p.f * Math.tan(SUN_ANG_R) / p.fwd);
-      var corona = ctx.createRadialGradient(p.x, p.y, rDisc * 0.6, p.x, p.y, rDisc * 9);
-      corona.addColorStop(0, "rgba(255,240,210,0.95)");
-      corona.addColorStop(0.18, "rgba(255,206,130,0.45)");
-      corona.addColorStop(1, "rgba(255,190,110,0)");
-      ctx.fillStyle = corona;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rDisc * 9, 0, TAU); ctx.fill();
-      ctx.fillStyle = "#fffaf0";
-      ctx.beginPath(); ctx.arc(p.x, p.y, rDisc, 0, TAU); ctx.fill();
-      return { x: p.x, y: p.y, r: rDisc };
+    if (!p || p.x < -200 || p.x > W + 200 || p.y < -200 || p.y > H + 200) { return null; }
+    var r = Math.max(9, p.f * Math.tan(SUN_ANG_R) / p.fwd);
+    ctx.save();
+    ctx.strokeStyle = HOT; ctx.fillStyle = "rgba(154,59,36,0.08)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.2;                       // rays, as on a drawn sun symbol
+    for (var k = 0; k < 12; k++) {
+      var a = k / 12 * TAU;
+      ctx.beginPath();
+      ctx.moveTo(p.x + Math.cos(a) * r * 1.45, p.y + Math.sin(a) * r * 1.45);
+      ctx.lineTo(p.x + Math.cos(a) * r * 2.1, p.y + Math.sin(a) * r * 2.1);
+      ctx.stroke();
     }
-    // Sun out of view: light spills in from the edge it's beyond
-    var sx = dot(sunDir, R), sy = -dot(sunDir, U), l = Math.hypot(sx, sy) || 1;
-    sx /= l; sy /= l;
-    var t = Math.min(Math.abs(sx) > 1e-6 ? (sx > 0 ? W - cx : cx) / Math.abs(sx) : 1e9,
-                     Math.abs(sy) > 1e-6 ? (sy > 0 ? H - cy : cy) / Math.abs(sy) : 1e9);
-    var ex = cx + sx * t, ey = cy + sy * t;
-    var spill = ctx.createRadialGradient(ex, ey, 0, ex, ey, Math.max(W, H) * 0.55);
-    spill.addColorStop(0, "rgba(255,206,140,0.13)");
-    spill.addColorStop(1, "rgba(255,206,140,0)");
-    ctx.fillStyle = spill; ctx.fillRect(0, 0, W, H);
-    return null;
+    ctx.restore();
+    return { x: p.x, y: p.y, r: r * 2.1 };
   }
 
   /* ---------- Earth ---------- */
-  var globe = document.createElement("canvas");
-  var gctx = globe.getContext("2d");
-  var gImage = null, gSize = 0;
-
-  function sm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-
-  function renderGlobe(ex, ey, rpx, sun, theta) {
-    var size = Math.max(12, Math.min(440, Math.round(2 * rpx * dpr)));
-    // shading barely changes between frames, so the per-pixel pass runs every other frame; the image is reused in between
-    if (size === gSize && frame % 2 === 1) {
-      ctx.drawImage(globe, ex - rpx, ey - rpx, 2 * rpx, 2 * rpx);
-      drawAtmosphere(ex, ey, rpx, sun);
-      return;
-    }
-    if (size !== gSize) { gSize = size; globe.width = globe.height = size; gImage = gctx.createImageData(size, size); }
-    var data = gImage.data, half = size / 2, lineDeg = 0.9 * 114.6 / size;
-    var grid = rpx > 12;
-    for (var py = 0; py < size; py++) {
-      var y = 1 - (py + 0.5) / half;
-      for (var px = 0; px < size; px++) {
-        var x = (px + 0.5) / half - 1, idx = (py * size + px) * 4, rr = x * x + y * y;
-        if (rr > 1) { data[idx + 3] = 0; continue; }
-        var z = Math.sqrt(1 - rr);
-        var nx = x * R[0] + y * U[0] + z * D[0], ny = x * R[1] + y * U[1] + z * D[1], nz = x * R[2] + y * U[2] + z * D[2];
-        var light = nx * sun[0] + ny * sun[1] + nz * sun[2];
-        var day = sm(-0.09, 0.14, light), lit = 0.42 + 0.58 * Math.max(0, light), limb = 0.55 + 0.45 * z;
-        var r = lerp(6, 34 * lit, day) * limb, g = lerp(10, 70 * lit, day) * limb, b = lerp(24, 112 * lit, day) * limb;
-        if (light > -0.09 && light < 0.09) { var tw = 1 - Math.abs(light) / 0.09; r += 46 * tw; g += 22 * tw; }
-        if (grid) {
-          var lat = Math.asin(nz) / DEG, lon = (Math.atan2(ny, nx) - theta) / DEG;
-          var latFrac = Math.abs(lat / 30 - Math.round(lat / 30)) * 30;
-          var lonM = lon / 30, lonRound = Math.round(lonM);
-          var lonFrac = Math.abs(lonM - lonRound) * 30 * Math.cos(lat * DEG);
-          var onLat = latFrac < lineDeg, onLon = lonFrac < lineDeg && Math.abs(lat) < 82;
-          if (onLat || onLon) {
-            var strength = lerp(0.12, 0.3, day);
-            if (onLon && ((lonRound % 12) + 12) % 12 === 0) { r += 120; g += 90; b += 36; }
-            else { var k = onLat && Math.round(lat / 30) === 0 ? strength * 1.6 : strength; r += 150 * k; g += 180 * k; b += 215 * k; }
-          }
-        }
-        data[idx] = r; data[idx + 1] = g; data[idx + 2] = b;
-        data[idx + 3] = Math.min(1, (1 - Math.sqrt(rr)) * half * 1.5) * 255;
-      }
-    }
-    gctx.putImageData(gImage, 0, 0);
-    ctx.drawImage(globe, ex - rpx, ey - rpx, 2 * rpx, 2 * rpx);
-    drawAtmosphere(ex, ey, rpx, sun);
+  // Earth drawn rather than shaded: a graticule, a hard terminator, and the night side hatched,
+  // the way an orbital-mechanics figure does it. No per-pixel pass, so this is cheaper than shading.
+  function normalAt(x, y, z) {
+    return [x * R[0] + y * U[0] + z * D[0], x * R[1] + y * U[1] + z * D[1], x * R[2] + y * U[2] + z * D[2]];
   }
-
-  function drawAtmosphere(ex, ey, rpx, sun) {
-    // atmosphere, brighter on the side facing the Sun (and brighter still when backlit)
-    var sx = dot(sun, R), sy = -dot(sun, U), sl = Math.hypot(sx, sy);
-    var back = Math.max(0, -dot(sun, D));
-    var glow = ctx.createRadialGradient(ex, ey, rpx * 0.98, ex, ey, rpx * 1.2);
-    glow.addColorStop(0, "rgba(134,184,222," + (0.18 + 0.1 * back) + ")");
-    glow.addColorStop(1, "rgba(134,184,222,0)");
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(ex, ey, rpx * 1.2, 0, TAU); ctx.fill();
-    if (sl > 0.05) {
-      var ang = Math.atan2(sy, sx);
-      ctx.strokeStyle = "rgba(255,226,180," + (0.35 + 0.5 * back) + ")";
-      ctx.lineWidth = Math.max(1, Math.min(2.5, rpx * 0.035));
-      ctx.beginPath(); ctx.arc(ex, ey, rpx + ctx.lineWidth * 0.4, ang - 1.1 * sl, ang + 1.1 * sl); ctx.stroke();
+  function litAt(x, y, sun) {                 // x, y in disc units; true when that point faces the Sun
+    var rr = x * x + y * y;
+    if (rr > 1) { return null; }
+    var n = normalAt(x, y, Math.sqrt(1 - rr));
+    return n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2] >= 0;
+  }
+  function surfacePoint(lat, lon) {
+    return { x: RE * Math.cos(lat) * Math.cos(lon), y: RE * Math.cos(lat) * Math.sin(lon), z: RE * Math.sin(lat) };
+  }
+  function strokeArc(points) {
+    var started = false;
+    ctx.beginPath();
+    for (var k = 0; k < points.length; k++) {
+      var q = project(points[k]);
+      if (q.depth > 0) { started ? ctx.lineTo(q.x, q.y) : (ctx.moveTo(q.x, q.y), started = true); }
+      else { started = false; }
     }
+    ctx.stroke();
+  }
+  function renderGlobe(ex, ey, rpx, sun, theta) {
+    var a = ctx.globalAlpha;
+    // fill the disc with paper first: Earth is opaque, so stars and the Sun behind it are hidden
+    ctx.fillStyle = PAPER;
+    ctx.beginPath(); ctx.arc(ex, ey, rpx, 0, TAU); ctx.fill();
+    // night side: drafting hatch, clipped to the disc
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ex, ey, rpx, 0, TAU); ctx.clip();
+    ctx.globalAlpha = a * 0.34; ctx.strokeStyle = COLD; ctx.lineWidth = 1;
+    var step = Math.max(6, rpx * 0.055), ca = Math.cos(-0.6), sa = Math.sin(-0.6);
+    for (var k = -Math.ceil(rpx * 2 / step); k <= Math.ceil(rpx * 2 / step); k++) {
+      var off = k * step, on = false;
+      ctx.beginPath();
+      for (var t2 = -rpx * 1.45; t2 <= rpx * 1.45; t2 += 3) {
+        var px = ex + ca * t2 - sa * off, py = ey + sa * t2 + ca * off;
+        var lit = litAt((px - ex) / rpx, -(py - ey) / rpx, sun);
+        if (lit === false) { on ? ctx.lineTo(px, py) : (ctx.moveTo(px, py), on = true); }
+        else { on = false; }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    // graticule every 30 degrees, equator heavier
+    ctx.globalAlpha = a * 0.55; ctx.strokeStyle = INK; ctx.lineWidth = 0.9;
+    var lat, lon, pts;
+    for (lat = -60; lat <= 60; lat += 30) {
+      pts = []; for (lon = 0; lon <= 360; lon += 4) { pts.push(surfacePoint(lat * DEG, lon * DEG + theta)); }
+      strokeArc(pts);
+    }
+    for (lon = 0; lon < 360; lon += 30) {
+      pts = []; for (lat = -90; lat <= 90; lat += 4) { pts.push(surfacePoint(lat * DEG, lon * DEG + theta)); }
+      strokeArc(pts);
+    }
+    ctx.globalAlpha = a * 0.8; ctx.lineWidth = 1.3;
+    pts = []; for (lon = 0; lon <= 360; lon += 4) { pts.push(surfacePoint(0, lon * DEG + theta)); }
+    strokeArc(pts);
+    // terminator: the great circle perpendicular to the Sun
+    var up = Math.abs(sun[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
+    var e1 = norm(cross(sun, up)), e2 = cross(sun, e1);
+    ctx.globalAlpha = a; ctx.lineWidth = 1.5;
+    pts = [];
+    for (var ang = 0; ang <= 360; ang += 3) {
+      var cA = Math.cos(ang * DEG), sA = Math.sin(ang * DEG);
+      pts.push({ x: RE * (e1[0] * cA + e2[0] * sA), y: RE * (e1[1] * cA + e2[1] * sA), z: RE * (e1[2] * cA + e2[2] * sA) });
+    }
+    strokeArc(pts);
+    // the limb last, heaviest
+    ctx.lineWidth = 2; ctx.strokeStyle = INK;
+    ctx.beginPath(); ctx.arc(ex, ey, rpx, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = a;
   }
 
   /* ---------- drawing helpers ---------- */
-  var GOLD = "#d9a441", FROST = "#86b8de", INK = "#e3e7ef";
-  var FONT = "500 11px Archivo, system-ui, sans-serif";
+  var HOT = "#9a3b24", COLD = "#1472ad", INK = "#1d2024", PAPER = "#f7f4ee";   // rust = sunlit, blue = in shadow
+  var FONT = '500 11px "IBM Plex Mono", ui-monospace, monospace';
 
   function buildOrbitPaths(s, el, sun) {
     var paths = { backSun: new Path2D(), backShade: new Path2D(), frontSun: new Path2D(), frontShade: new Path2D() };
@@ -425,16 +427,58 @@
   function strokeOrbit(paths, front, isSel, isHov, alpha) {
     ctx.lineWidth = isSel ? 1.7 : isHov ? 1.4 : 1;
     ctx.globalAlpha = alpha * (front ? (isSel ? 0.95 : 0.7) : (isSel ? 0.4 : 0.24));
-    ctx.strokeStyle = GOLD; ctx.stroke(front ? paths.frontSun : paths.backSun);
-    ctx.strokeStyle = FROST; ctx.stroke(front ? paths.frontShade : paths.backShade);
+    ctx.strokeStyle = HOT; ctx.stroke(front ? paths.frontSun : paths.backSun);
+    ctx.strokeStyle = COLD; ctx.stroke(front ? paths.frontShade : paths.backShade);
   }
 
   function marker(x, y, color, alpha) {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = color; ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
-    ctx.strokeStyle = "rgba(6,9,20,0.9)"; ctx.lineWidth = 1; ctx.strokeRect(x - 3, y - 3, 6, 6);
+    ctx.strokeStyle = "rgba(247,244,238,0.85)"; ctx.lineWidth = 1; ctx.strokeRect(x - 3, y - 3, 6, 6);
   }
 
+  // a dimension line with arrowheads at both ends and the measurement above it
+  function dimension(x1, y1, x2, y2, text, alpha) {
+    var a = Math.atan2(y2 - y1, x2 - x1), head = 7;
+    var len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    ctx.globalAlpha = alpha; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    ctx.font = FONT;
+    // the line breaks around the measurement rather than striking through it
+    var half = text ? ctx.measureText(text).width / 2 + 6 : 0;
+    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    ctx.beginPath();
+    if (half > 0 && half < len / 2 - 4) {
+      ctx.moveTo(x1, y1); ctx.lineTo(mx - ux * half, my - uy * half);
+      ctx.moveTo(mx + ux * half, my + uy * half); ctx.lineTo(x2, y2);
+    } else {
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
+    [[x1, y1, a], [x2, y2, a + Math.PI]].forEach(function (q) {
+      ctx.beginPath();
+      ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(q[2] - 0.34) * head, q[1] + Math.sin(q[2] - 0.34) * head);
+      ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(q[2] + 0.34) * head, q[1] + Math.sin(q[2] + 0.34) * head);
+      ctx.stroke();
+    });
+    if (text) {   // set along the line, always reading left to right
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(Math.abs(a) > Math.PI / 2 ? a + Math.PI : a);
+      ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    }
+    return { x: mx, y: my };
+  }
+  // dash-dot, the drawing convention for an axis or a path
+  function centreLine(pts, alpha, col) {
+    ctx.globalAlpha = alpha; ctx.strokeStyle = col || INK; ctx.lineWidth = 1;
+    ctx.setLineDash([9, 4, 2, 4]);
+    ctx.beginPath();
+    for (var k = 0; k < pts.length; k++) { k ? ctx.lineTo(pts[k].x, pts[k].y) : ctx.moveTo(pts[k].x, pts[k].y); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
   function brackets(x, y, alpha) {
     ctx.globalAlpha = alpha; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
     var b = 9, c = 4;
@@ -449,7 +493,7 @@
   var BLOCKING = "a, button, input, textarea, select, dialog, .hud, .nav, .page, .hero-text";
   var pointer = { x: -1, y: -1, free: false };
   var hovered = null, selected = exalta3, lastNear = exalta3;
-  var warp = reduceMotion ? 1 : 600, live = reduceMotion;
+  var warp = reduceMotion ? 1 : 600, live = reduceMotion;   // reduced motion starts at real time
   var targets = [];
 
   window.addEventListener("pointermove", function (e) {
@@ -535,24 +579,22 @@
     if (fromClick && obj.kind === "l2") { window.dispatchEvent(new CustomEvent("orbitselect")); }   // clicking ARIEL opens the readout too
   }
 
+  // one control: run 600x faster (the default, so a whole orbit is visible), or at real time
+  var FAST = 600;
   function setWarpButtons() {
-    if (!hud) { return; }
-    hud.querySelectorAll("[data-warp]").forEach(function (b) {
-      var w = b.getAttribute("data-warp");
-      b.setAttribute("aria-pressed", (w === "live" ? live : !live && Number(w) === warp) ? "true" : "false");
-    });
+    var b = $("warpToggle");
+    if (!b) { return; }
+    b.textContent = live ? "Live, real time" : FAST + "× faster";
+    b.setAttribute("aria-pressed", live ? "true" : "false");
   }
 
   if (hud) {
     $("hudPrev").addEventListener("click", function () { select(tracked[(tracked.indexOf(selected) + tracked.length - 1) % tracked.length]); });
     $("hudNext").addEventListener("click", function () { select(tracked[(tracked.indexOf(selected) + 1) % tracked.length]); });
-    hud.querySelectorAll("[data-warp]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var w = b.getAttribute("data-warp");
-        if (w === "live") { live = true; warp = 1; simT = (Date.now() - startMs) / 1000; }
-        else { live = false; warp = Number(w); }
-        setWarpButtons();
-      });
+    $("warpToggle").addEventListener("click", function () {
+      live = !live;
+      if (live) { warp = 1; simT = (Date.now() - startMs) / 1000; } else { warp = FAST; }
+      setWarpButtons();
     });
     hud.querySelectorAll("[data-view]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -673,7 +715,12 @@
         var box = { l: left - 3, r: left + w + 3, t: ay - 8, b: ay + 8 };
         if (fits(box, l.avoid)) {
           placed.push(box);
-          ctx.globalAlpha = l.alpha; ctx.fillStyle = l.color; ctx.textAlign = tx === 0 ? "center" : tx > 0 ? "left" : "right";
+          ctx.globalAlpha = l.alpha; ctx.textAlign = tx === 0 ? "center" : tx > 0 ? "left" : "right";
+          // knock the paper out behind the text so labels stay legible over the graticule
+          ctx.strokeStyle = "rgba(247,244,238,0.92)"; ctx.lineWidth = 3.5;
+          ctx.lineJoin = "round"; ctx.miterLimit = 2;
+          ctx.strokeText(l.text, ax, ay);
+          ctx.fillStyle = l.color;
           ctx.fillText(l.text, ax, ay);
           return;
         }
@@ -735,9 +782,12 @@
     var rpx = Math.max(RE * scale, 3);
     var nearA = dim * (1 - ze), farA = dim * ze;
     var labels = [], obstacles = [];
-    if (lastSun && lastSun.x > 0 && lastSun.x < W && lastSun.y > 0 && lastSun.y < H) {
+    // label the Sun only when it is actually drawn: Earth is opaque, so skip it when the Sun
+    // sits behind the globe from this angle
+    var sunHidden = lastSun && Math.hypot(lastSun.x - earth.x, lastSun.y - earth.y) < rpx + lastSun.r;
+    if (lastSun && !sunHidden && lastSun.x > 0 && lastSun.x < W && lastSun.y > 0 && lastSun.y < H) {
       labels.push({ text: "Sun, " + Math.round(S.km / 1e6) + " million km", x: lastSun.x, y: lastSun.y, alpha: dim * 0.9,
-                    color: "rgba(255,226,180,0.95)", rank: 1, gap: lastSun.r * 2 + 10 });
+                    color: HOT, rank: 1, gap: lastSun.r * 2 + 10 });
     }
     targets = [];
 
@@ -754,22 +804,17 @@
       sats.forEach(function (s, k) { strokeOrbit(paths[k], false, s === selected, s === hovered, nearA); });
     }
 
-    // far scene behind Earth: Moon orbit, Sun-Earth line, halo
+    // far scene: the same drawing idiom as the near view — centre lines for paths,
+    // outlined bodies, and the Earth-L2 distance dimensioned rather than just labelled
     if (farA > 0.02) {
-      ctx.globalAlpha = farA * 0.5; ctx.strokeStyle = INK; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (var k = 0; k <= 120; k++) {
-        var mp = project(moonAt(jd + k / 120 * 27.3217));
-        if (k === 0) { ctx.moveTo(mp.x, mp.y); } else { ctx.lineTo(mp.x, mp.y); }
-      }
-      ctx.stroke();
+      var k, pts = [];
+      for (k = 0; k <= 120; k++) { pts.push(project(moonAt(jd + k / 120 * 27.3217))); }
+      centreLine(pts, farA * 0.45);                      // the Moon's path
 
       var l2p = project(F.L2);
-      ctx.globalAlpha = farA * 0.4; ctx.setLineDash([3, 5]);
-      ctx.beginPath(); ctx.moveTo(earth.x, earth.y); ctx.lineTo(l2p.x, l2p.y); ctx.stroke();
-      ctx.setLineDash([]);
+      centreLine([{ x: earth.x, y: earth.y }, { x: l2p.x, y: l2p.y }], farA * 0.5);   // the Sun-Earth-L2 axis
 
-      ctx.globalAlpha = farA * 0.85; ctx.strokeStyle = GOLD; ctx.lineWidth = selected === ariel ? 1.6 : 1.1;
+      ctx.globalAlpha = farA * 0.9; ctx.strokeStyle = HOT; ctx.lineWidth = selected === ariel ? 1.8 : 1.3;
       ctx.beginPath();
       for (var h = 0; h <= 180; h++) {
         var hp = project(haloPoint(F, h / 180 * TAU));
@@ -777,22 +822,39 @@
       }
       ctx.stroke();
 
+      // L2 as a drawn point: a small open circle on a cross
       ctx.globalAlpha = farA; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(l2p.x - 5, l2p.y); ctx.lineTo(l2p.x + 5, l2p.y); ctx.moveTo(l2p.x, l2p.y - 5); ctx.lineTo(l2p.x, l2p.y + 5); ctx.stroke();
-      labels.push({ text: "Sun–Earth L2", x: l2p.x, y: l2p.y, alpha: farA * 0.85, color: INK, rank: 3, gap: 10 });
+      ctx.beginPath(); ctx.arc(l2p.x, l2p.y, 3.4, 0, TAU); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(l2p.x - 8, l2p.y); ctx.lineTo(l2p.x + 8, l2p.y);
+      ctx.moveTo(l2p.x, l2p.y - 8); ctx.lineTo(l2p.x, l2p.y + 8); ctx.stroke();
+      labels.push({ text: "Sun–Earth L2", x: l2p.x, y: l2p.y, alpha: farA * 0.9, color: INK, rank: 3, gap: 13 });
 
-      var moon = moonAt(jd), mpp = project(moon), mr = Math.max(MOON_R * scale, 2.2);
-      var mlit = dot(norm(v3(moon)), sun) < 0 ? 0.9 : 0.75;
-      ctx.globalAlpha = farA; ctx.fillStyle = "rgba(220,220,214," + mlit + ")";
+      // the distance to L2, dimensioned clear of the axis
+      var dl = Math.hypot(l2p.x - earth.x, l2p.y - earth.y);
+      if (dl > 90 && W > 600) {
+        var ux = (l2p.x - earth.x) / dl, uy = (l2p.y - earth.y) / dl, off = Math.min(58, sceneR * 0.3);
+        var px = -uy * off, py = ux * off;
+        ctx.globalAlpha = farA * 0.4; ctx.strokeStyle = INK; ctx.lineWidth = 0.8;   // extension lines
+        ctx.beginPath();
+        ctx.moveTo(earth.x, earth.y); ctx.lineTo(earth.x + px, earth.y + py);
+        ctx.moveTo(l2p.x, l2p.y); ctx.lineTo(l2p.x + px, l2p.y + py); ctx.stroke();
+        dimension(earth.x + px, earth.y + py, l2p.x + px, l2p.y + py, millions(F.dist), farA * 0.75);
+      }
+
+      // the Moon, outlined rather than filled
+      var moon = moonAt(jd), mpp = project(moon), mr = Math.max(MOON_R * scale, 3);
+      ctx.globalAlpha = farA; ctx.fillStyle = PAPER;
       ctx.beginPath(); ctx.arc(mpp.x, mpp.y, mr, 0, TAU); ctx.fill();
-      labels.push({ text: "Moon", x: mpp.x, y: mpp.y, alpha: farA * 0.8, color: INK, rank: 4 });
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.stroke();
+      labels.push({ text: "Moon", x: mpp.x, y: mpp.y, alpha: farA * 0.85, color: INK, rank: 4, gap: mr + 8 });
 
       var ap = project(haloPoint(F, arielPhase(simT)));
-      marker(ap.x, ap.y, GOLD, farA);
+      marker(ap.x, ap.y, HOT, farA);
       if (selected === ariel) { brackets(ap.x, ap.y, farA); }
-      labels.push({ text: "ARIEL, planned for 2031", x: ap.x, y: ap.y, alpha: farA, color: selected === ariel || hovered === ariel ? INK : "rgba(227,231,239,0.75)", rank: selected === ariel ? 0 : 2 , gap: selected === ariel ? 18 : 13 });
+      labels.push({ text: W < 600 ? "ARIEL" : "ARIEL, planned for 2031", x: ap.x, y: ap.y, alpha: farA, color: selected === ariel || hovered === ariel ? INK : "rgba(29,32,36,0.72)", rank: selected === ariel ? 0 : 2, gap: selected === ariel ? 18 : 13 });
       if (ze > 0.5) { targets.push({ x: ap.x, y: ap.y, obj: ariel }); targets.push({ x: earth.x, y: earth.y, id: "earth" }); }
-      labels.push({ text: "Earth", x: earth.x, y: earth.y, alpha: farA * 0.85, color: INK, rank: 1, gap: rpx + 8 });
+      labels.push({ text: "Earth", x: earth.x, y: earth.y, alpha: farA * 0.9, color: INK, rank: 1, gap: rpx + 9 });
     }
 
     ctx.globalAlpha = dim;
@@ -803,7 +865,7 @@
       var lonE = theta + EDMONTON.lon, cl = Math.cos(EDMONTON.lat);
       var ed = project({ x: RE * cl * Math.cos(lonE), y: RE * cl * Math.sin(lonE), z: RE * Math.sin(EDMONTON.lat) });
       if (ed.depth > 0) {
-        ctx.globalAlpha = nearA; ctx.fillStyle = GOLD;
+        ctx.globalAlpha = nearA; ctx.fillStyle = HOT;
         ctx.beginPath(); ctx.arc(ed.x, ed.y, 2.2, 0, TAU); ctx.fill();
         labels.push({ text: "Edmonton, Canada", x: ed.x, y: ed.y, alpha: nearA, color: INK, rank: 9, gap: 7 });
       }
@@ -814,7 +876,7 @@
         var p3 = stateAt(s, simT), p = project(p3);
         if (p.depth < 0 && Math.hypot(p.x - earth.x, p.y - earth.y) < rpx) { return; }
         var dark = inShadow(p3, sun), isSel = s === selected, isHov = s === hovered;
-        marker(p.x, p.y, dark ? FROST : GOLD, nearA * (p.depth < 0 ? 0.6 : 1));
+        marker(p.x, p.y, dark ? COLD : HOT, nearA * (p.depth < 0 ? 0.6 : 1));
         if (isSel) {
           var ahead = project(stateAt(s, simT + s.T / 400));
           var vx = ahead.x - p.x, vy = ahead.y - p.y, vl = Math.hypot(vx, vy);
@@ -829,7 +891,7 @@
           brackets(p.x, p.y, nearA);
         }
         if (ze < 0.5) { targets.push({ x: p.x, y: p.y, obj: s }); }
-        labels.push({ text: s.label || s.name, x: p.x, y: p.y, alpha: nearA * (p.depth < 0 ? 0.6 : 1), color: isSel || isHov ? INK : "rgba(227,231,239,0.62)", rank: isSel ? 0 : isHov ? 1 : s.labelRank, gap: isSel ? 18 : 13 });
+        labels.push({ text: (W < 600 ? s.name : (s.label || s.name)), x: p.x, y: p.y, alpha: nearA * (p.depth < 0 ? 0.6 : 1), color: isSel || isHov ? INK : "rgba(29,32,36,0.62)", rank: isSel ? 0 : isHov ? 1 : s.labelRank, gap: isSel ? 18 : 13 });
       });
 
       // solar flux: sunlight arriving at Earth's day side from the Sun's direction, with today's value.
@@ -842,7 +904,7 @@
         var tip = rpx * 1.07 + 4, tail = rpx * 1.07 + Math.max(46, rpx * 0.42);
         var tx = earth.x + fx * tip, ty = earth.y + fy * tip, sx0 = earth.x + fx * tail, sy0 = earth.y + fy * tail;
         var px = -fy, py = fx;                       // perpendicular, for the two side rays
-        ctx.strokeStyle = GOLD; ctx.lineCap = "round";
+        ctx.strokeStyle = HOT; ctx.lineCap = "round";
         [-1, 0, 1].forEach(function (k) {
           var off = k * 9, short = k === 0 ? 0 : 10;
           var ax0 = sx0 + px * off - fx * short, ay0 = sy0 + py * off - fy * short, ax1 = tx + px * off, ay1 = ty + py * off;
@@ -855,7 +917,7 @@
         ctx.lineCap = "butt";
         var fluxText = Math.round(solarFlux(S.km)).toLocaleString("en-CA") + " W/m²";
         labels.push({ text: W < 600 ? fluxText : "Solar flux " + fluxText, x: sx0, y: sy0,
-                      alpha: fluxA, color: GOLD, rank: 5, gap: 8, avoid: [{ x: earth.x, y: earth.y, r: rpx * 1.06 }] });
+                      alpha: fluxA, color: HOT, rank: 5, gap: 8, avoid: [{ x: earth.x, y: earth.y, r: rpx * 1.06 }] });
       }
 
       // pointer toward L2, which is far off this scale, roughly behind or in front of Earth from this angle
@@ -865,12 +927,12 @@
       var len = rpx + sceneR * 0.32;
       var x0 = earth.x + ax * (rpx + 6), y0 = earth.y + ay * (rpx + 6), x1 = earth.x + ax * len, y1 = earth.y + ay * len;
       var isL2Hov = hovered && hovered.id === "l2link";
-      ctx.globalAlpha = nearA * (isL2Hov ? 0.9 : 0.5); ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.setLineDash([2, 5]);
+      ctx.globalAlpha = nearA * (isL2Hov ? 0.9 : 0.5); ctx.strokeStyle = HOT; ctx.lineWidth = 1; ctx.setLineDash([2, 5]);
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
-      ctx.globalAlpha = nearA; ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, TAU); ctx.fill();
+      ctx.globalAlpha = nearA; ctx.fillStyle = HOT; ctx.beginPath(); ctx.arc(x1, y1, 2.5, 0, TAU); ctx.fill();
       // this label must stay off the globe; if it can't, the dotted pointer alone is enough
       var globeDisc = { x: earth.x, y: earth.y, r: rpx * 1.06 };
-      labels.push({ text: "To ARIEL at L2", x: x1, y: y1, alpha: nearA * (isL2Hov ? 1 : 0.75), color: GOLD, rank: 6, gap: 9, avoid: [globeDisc] });
+      labels.push({ text: "To ARIEL at L2", x: x1, y: y1, alpha: nearA * (isL2Hov ? 1 : 0.75), color: HOT, rank: 6, gap: 9, avoid: [globeDisc] });
       if (ze < 0.5) { targets.push({ x: x1, y: y1, id: "l2link" }); }
     }
 
