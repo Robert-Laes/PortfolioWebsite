@@ -32,13 +32,12 @@
       <p class="lead">{{ site.intro }}</p>
       <p class="open-to">{{ site.open_to }}</p>
       <div class="cta">
-        <a class="btn primary" href="#work">See my work</a>
+        <a class="btn" href="#work">See my work</a>
         <a class="btn" href="#contact">Get in touch</a>
-        {% if resume_url %}<a class="btn" href="{{ resume_url }}" target="_blank" rel="noopener">Download resume</a>{% endif %}
       </div>
       <p class="hint">
         Behind this page: a live orbit simulation of two spacecraft I've worked on, lit by the real Sun and running 600× faster than real life.
-        <span class="if-mouse">Move the mouse to look around, click a spacecraft, or</span><span class="if-touch">Tap a spacecraft to track it, or</span> <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>.
+        <span class="if-mouse">Drag it to turn the view, click a spacecraft, or</span><span class="if-touch">Swipe sideways to turn the view, tap a spacecraft, or</span> <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>.
       </p>
     </div>
     <div class="hero-space" aria-hidden="true"></div>
@@ -51,7 +50,7 @@
     <section class="section" id="work">
       <header class="sec-head">
         <h2>Selected work</h2>
-        <p class="sec-sub">Pick a project from the strip, or step through them with the arrows. Each project lists the skills it used; the full set is alongside.</p>
+        <p class="sec-sub">Pick a project from the strip, or step through them with the arrows. Each project lists the skills it used; the full set is under the panel.</p>
       </header>
 
       <div class="work" id="curtain">
@@ -61,7 +60,7 @@
             {% for p in projects %}
             {% set cover = img(p.slug ~ "-1") %}
             <button class="tab{{ ' open' if loop.first }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}"{% if cover %} style="background-image: linear-gradient(rgba(247,244,238,0.9), rgba(247,244,238,0.96)), url('{{ cover }}')"{% endif %}>
-              <span class="tab-cat">{{ p.cat }}</span>
+              <span class="tab-cat">{{ p.cat }}{% if p.nda %}<svg class="tab-lock" viewBox="0 0 24 24" aria-label="Hardware photos withheld under NDA" role="img"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>{% endif %}</span>
               <span class="tab-title">{{ p.short }}</span>
             </button>
             {% endfor %}
@@ -77,62 +76,73 @@
                running locally (debug), a drawing-style plate shows which files to add. #}
             {% set shots = [] %}
             {% for cap in p.captions %}{% set url = img(p.slug ~ "-" ~ loop.index) %}{% if url %}{% set _ = shots.append((url, cap)) %}{% endif %}{% endfor %}
-            {% set show_media = shots or (config.DEBUG and not p.nda) %}
-            <div class="panel-inner{{ '' if show_media else ' no-media' }}">
-              {% if show_media %}
-              <div class="gallery" aria-roledescription="carousel" aria-label="{{ p.title }} images">
-                <div class="slides">
-                  {% for url, cap in shots %}
-                  <figure class="slide{{ ' active' if loop.first }}">
-                    <button class="zoom" type="button" aria-label="View full screen: {{ cap }}"><img src="{{ url }}" alt="{{ cap }}" loading="lazy"></button>
-                    <figcaption>{{ cap }}</figcaption>
-                  </figure>
-                  {% else %}
-                  <figure class="slide active">
-                    <div class="ph plate" role="img" aria-label="{{ p.title }}, pictures to come">
-                      <dl class="title-block">
-                        <div class="tb-title"><dt>Title</dt><dd>{{ p.title }}</dd></div>
-                        {% if p.org %}<div><dt>Org</dt><dd>{{ p.org }}</dd></div>{% endif %}
-                        <div{% if not p.org %} class="tb-wide"{% endif %}><dt>Type</dt><dd>{{ p.cat }}</dd></div>
-                        {% if config.DEBUG %}<div class="tb-file"><dt>Add</dt><dd>static/images/{{ p.slug }}-1.jpg to -{{ p.captions|length }}.jpg</dd></div>{% endif %}
-                      </dl>
-                    </div>
-                  </figure>
-                  {% endfor %}
-                </div>
-                <button class="g-btn prev" type="button" aria-label="Previous photo">‹</button>
-                <button class="g-btn next" type="button" aria-label="Next photo">›</button>
-                <span class="g-count" aria-hidden="true"></span>
-                <div class="dots" aria-label="Choose photo"></div>
-              </div>
-              {% endif %}
+            <div class="panel-inner{{ '' if shots else ' no-shots' }}">
               <div class="info">
                 {% set org = '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>'|format(links[p.org], p.org|e)|safe if links.get(p.org) else p.org %}
-                {% set meta = [org, p.role|e]|select|join(", ") %}{% if meta or dates_by_org.get(p.org) %}<p class="card-meta">{{ meta|safe }}{% if dates_by_org.get(p.org) %}<span class="dim">{{ ", " if meta }}{{ dates_by_org[p.org] }}</span>{% endif %}
-                {% if p.nda %}<p class="nda"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>{{ p.nda if p.nda is string else "Hardware photos withheld under NDA." }}</p>{% endif %}</p>{% endif %}
+                {% set meta = [org, p.role|e]|select|join(", ") %}{% if meta or dates_by_org.get(p.org) %}<p class="card-meta">{{ meta|safe }}{% if dates_by_org.get(p.org) %}<span class="dim">{{ ", " if meta }}{{ dates_by_org[p.org] }}</span>{% endif %}</p>{% endif %}
                 <h3 class="detail-title">{{ p.title }}</h3>
                 {% if p.blurb %}<p class="detail-blurb">{{ p.blurb }}</p>{% endif %}
                 {% if p.context %}<details class="context"><summary>{{ p.context_title or "Background" }}</summary><p>{{ p.context }}</p></details>{% endif %}
-                {% if p.math %}{{ p.math }}{% endif %}
                 {% if p.bullets %}<ul class="detail-list">{% for b in p.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
                 {% if p.status %}<p class="status">{{ p.status }}</p>{% endif %}
-                <div class="skill-chips" aria-label="Skills used">
-                  {% for sid in p.skills %}<span class="skill-chip">{{ skills_by_id[sid].name }}</span>{% endfor %}
-                </div>
                 {% if p.track or p.links %}<div class="panel-actions">
                   {% if p.track %}<button class="btn" type="button" data-track="{{ p.track[0] }}">{{ p.track[1] }}</button>{% endif %}
                   {% for text, url in p.links %}<a class="btn" href="{{ url }}"{% if url.startswith('http') %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ text }} <span aria-hidden="true">↗</span></a>{% endfor %}
                 </div>{% endif %}
+              </div>
+              <div class="panel-media">
+                {% if shots %}
+                <div class="gallery" aria-roledescription="carousel" aria-label="{{ p.title }} images">
+                  <div class="slides">
+                    {% for url, cap in shots %}
+                    <figure class="slide{{ ' active' if loop.first }}">
+                      <button class="zoom" type="button" aria-label="View full screen: {{ cap }}"><img src="{{ url }}" alt="{{ cap }}" loading="lazy"></button>
+                      <figcaption>{{ cap }}</figcaption>
+                    </figure>
+                    {% endfor %}
+                  </div>
+                  <button class="g-btn prev" type="button" aria-label="Previous photo">‹</button>
+                  <button class="g-btn next" type="button" aria-label="Next photo">›</button>
+                  <span class="g-count" aria-hidden="true"></span>
+                  <div class="dots" aria-label="Choose photo"></div>
+                </div>
+                {% else %}
+                {% if p.nda %}
+                <div class="withheld">
+                  <svg class="wh-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
+                  <p class="wh-head">{{ p.nda if p.nda is string else "Hardware photos withheld" }}</p>
+                  <p class="wh-sub">{{ p.org }} work under NDA. The write-up beside this describes what I designed, machined and tested.</p>
+                </div>
+                {% else %}
+                <div class="ph plate" role="img" aria-label="{{ p.title }}, pictures to come">
+                  <dl class="title-block">
+                    <div class="tb-title"><dt>Title</dt><dd>{{ p.title }}</dd></div>
+                    {% if p.org %}<div><dt>Org</dt><dd>{{ p.org }}</dd></div>{% endif %}
+                    <div{% if not p.org %} class="tb-wide"{% endif %}><dt>Type</dt><dd>{{ p.cat }}</dd></div>
+                    <div class="tb-wide"><dt>Pictures</dt><dd>To come</dd></div>
+                    {% if config.DEBUG %}<div class="tb-file"><dt>Add</dt><dd>static/images/{{ p.slug }}-1.jpg to -{{ p.captions|length }}.jpg</dd></div>{% endif %}
+                  </dl>
+                </div>
+                {% endif %}
+                {% endif %}
+                <div class="used">
+                  <h4>Skills used</h4>
+                  <div class="skill-chips">
+                    {% for sid in p.skills %}<span class="skill-chip">{{ skills_by_id[sid].name }}</span>{% endfor %}
+                  </div>
+                </div>
               </div>
             </div>
           </section>
           {% endfor %}
         </div>
 
-        <!-- Skills, as a plain grouped list beside the open project -->
-        <aside class="skills" id="skills">
-          <h3>Skills</h3>
-          <p class="skills-sub">Across the projects on the left. Each project lists the ones it used.</p>
+        </div>
+
+        <!-- Every skill across every project, folded away until asked for -->
+        {% set total = skill_groups|map(attribute=1)|map('length')|sum %}
+        <details class="skills" id="skills">
+          <summary><span class="sum-label">All skills</span><span class="sum-count">{{ total }}</span><span class="chev" aria-hidden="true"></span></summary>
           <div class="skill-groups">
             {% for group, items in skill_groups %}
             <div class="skill-group">
@@ -141,8 +151,7 @@
             </div>
             {% endfor %}
           </div>
-        </aside>
-        </div>
+        </details>
       </div>
 
     </section>
@@ -150,23 +159,28 @@
     <!-- Education -->
     <section class="section" id="education">
       <header class="sec-head"><h2>Education</h2></header>
+      {# The school's identity sits in a rail on the left with the GPA set as a figure under it;
+         everything it leads to stacks as ruled bands on the right. A vertical rule divides the two,
+         so the space below the GPA reads as the foot of a column rather than a blank corner. #}
       <div class="edu">
-        <div>
+        <div class="edu-rail">
           <h3>{{ education.school }}</h3>
-          <p>{{ education.program }}, {{ education.place }}</p>
-          <p class="gpa">GPA {{ education.gpa.split(' / ')[0] }} out of {{ education.gpa.split(' / ')[1] }}</p>
-          {% if education.awards %}<h4 class="edu-h">Awards</h4>
-          <ul class="plain">{% for d in education.awards %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
-          {% if education.certifications %}<h4 class="edu-h">Certifications</h4>
-          <ul class="plain">{% for d in education.certifications %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+          <p class="edu-meta">{{ education.program }}<br>{{ education.place }}</p>
+          <p class="gpa"><span class="edu-h">Grade point average</span>{{ education.gpa.split(' / ')[0] }}<span class="gpa-of">/ {{ education.gpa.split(' / ')[1] }}</span></p>
         </div>
-        <div>
-          <h3>Coursework</h3>
-          <ul class="course-list">{% for c in education.coursework %}<li>{{ c }}</li>{% endfor %}</ul>
-          {% if education.next_term %}
-          <h3 class="next-term">Next term, winter 2027</h3>
-          <ul class="course-list">{% for c in education.next_term %}<li>{{ c }}</li>{% endfor %}</ul>
-          {% endif %}
+        <div class="edu-stack">
+          <div>
+            <h4 class="edu-h">Coursework</h4>
+            <ul class="course-list">{% for c in education.coursework %}<li>{{ c }}</li>{% endfor %}</ul>
+          </div>
+          {% if education.awards %}<div>
+            <h4 class="edu-h">Awards</h4>
+            <ul class="plain two-up">{% for d in education.awards %}<li>{{ d }}</li>{% endfor %}</ul>
+          </div>{% endif %}
+          {% if education.certifications %}<div>
+            <h4 class="edu-h">Certifications</h4>
+            <ul class="plain two-up">{% for d in education.certifications %}<li>{{ d }}</li>{% endfor %}</ul>
+          </div>{% endif %}
         </div>
       </div>
     </section>
@@ -176,17 +190,14 @@
       <header class="sec-head"><h2>About me</h2></header>
       {% set has_portrait = img("portrait") %}
       {% set show_portrait = has_portrait or config.DEBUG %}
-      {# Three balanced columns (portrait, prose, short facts), then contact as a full-width band.
-         The band is what stops the old layout's dead corner: nothing is left hanging beside a tall column. #}
+      {# Portrait on the left; prose and the short facts stacked on the right so both columns end at
+         about the same depth. Three side-by-side columns left a hole under the prose, which is the
+         shortest of the three. #}
       <div class="about{{ '' if show_portrait else ' no-portrait' }}">
         {% if show_portrait %}<div class="portrait">{{ media("portrait", "Portrait of Robert Laes") }}</div>{% endif %}
         <div class="about-text">
           {% for para in site.about %}<p>{{ para }}</p>{% endfor %}
         </div>
-        {# Two fact groups: languages, and reading. Keeping reading's two lists in one group means the
-           column packs tightly instead of leaving a gap under the taller neighbour. #}
-        {% set now = reading|selectattr(2, "equalto", "now")|list %}
-        {% set later = reading|rejectattr(2, "equalto", "now")|list %}
         <aside class="about-facts">
           <div class="fact">
             <h3>Languages</h3>
@@ -194,25 +205,40 @@
               {% for lang, level in languages %}<li>{{ lang }}{% if level %}<span class="dim">, {{ level }}</span>{% endif %}</li>{% endfor %}
             </ul>
           </div>
-          <div class="fact">
-            {% if now %}<h3>Reading now</h3>
-            <ul class="plain">{% for title, author, _ in now %}<li><i>{{ title }}</i><span class="dim">, {{ author }}</span></li>{% endfor %}</ul>{% endif %}
-            {% if later %}<h3 class="{{ 'sub-h' if now }}">Up next</h3>
-            <ul class="plain">{% for title, author, _ in later %}<li><i>{{ title }}</i><span class="dim">, {{ author }}</span></li>{% endfor %}</ul>{% endif %}
-          </div>
         </aside>
       </div>
 
-      <!-- Contact: the one place my details appear; the menu's Contact link and "Get in touch" land here -->
-      <div class="contact-band" id="contact">
-        <div class="contact-say">
-          <h3>Get in touch</h3>
-          <p>Happy to talk spacecraft thermal work, cryogenic test hardware, or a summer 2027 role.</p>
+    </section>
+
+    <!-- Contact: the one place my details appear; the menu's Contact link and "Get in touch" land here.
+         A section of its own, with the same heading rhythm as the others, rather than a band bolted
+         to the foot of About. Each row is one width: an address with its copy button, or one link. -->
+    <section class="section" id="contact">
+      <header class="sec-head">
+        <h2>Get in touch</h2>
+        <p class="sec-sub">Happy to talk spacecraft thermal work, cryogenic test hardware, or a summer 2027 role. Either address reaches me.</p>
+      </header>
+      {# Two ruled-label columns, using the same label style as Education, About and Skills. An
+         address is text to read and copy, not a button, so it carries no button chrome. #}
+      <div class="contact-links">
+        <div class="cgroup">
+          <h3>Email</h3>
+          <ul>
+            {% for label, address in site.emails %}
+            <li>
+              {{ icon("mail") }}
+              <a class="cval" href="mailto:{{ address }}" title="{{ label }}">{{ address }}</a>
+              <button class="copy-btn" type="button" data-copy="{{ address }}" aria-label="Copy {{ address }}" title="Copy address">{{ icon("copy") }}</button>
+            </li>
+            {% endfor %}
+          </ul>
         </div>
-        <div class="contact-links">
-          {% if site.email %}<a class="btn" href="mailto:{{ site.email }}">{{ icon("gmail") }}<span>Email</span><span class="btn-sub">{{ site.email }}</span></a>{% endif %}
-          {% if site.linkedin %}<a class="btn" href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">{{ icon("linkedin") }}<span>LinkedIn</span></a>{% endif %}
-          {% if site.github %}<a class="btn" href="{{ site.github }}" target="_blank" rel="noopener noreferrer">{{ icon("github") }}<span>GitHub</span></a>{% endif %}
+        <div class="cgroup">
+          <h3>Socials</h3>
+          <ul>
+            {% if site.linkedin %}<li><a class="clink" href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">{{ icon("linkedin") }}LinkedIn <span aria-hidden="true">↗</span></a></li>{% endif %}
+            {% if site.github %}<li><a class="clink" href="{{ site.github }}" target="_blank" rel="noopener noreferrer">{{ icon("github") }}GitHub <span aria-hidden="true">↗</span></a></li>{% endif %}
+          </ul>
         </div>
       </div>
     </section>
@@ -226,6 +252,9 @@
     </footer>
   </div>
 </main>
+
+<!-- confirmation for the copy buttons, centred at the top of the window -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- full-screen photo viewer, shared by every project -->
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>

@@ -33,7 +33,9 @@ def image_url(base):
 
 
 def resume_url():
-    return "/static/resume.pdf" if (BASE_DIR / "static" / "resume.pdf").is_file() else None
+    # named for the reader's downloads folder, not for this repository
+    name = "Robert_Laes_Resume.pdf"
+    return "/static/" + name if (BASE_DIR / "static" / name).is_file() else None
 
 
 # ---------------------------------------------------------------- projects and skills
@@ -188,7 +190,6 @@ def index():
         links=getattr(content, "LINKS", {}),
         education=content.EDUCATION,
         languages=content.LANGUAGES,
-        reading=content.READING,
     )
 
 

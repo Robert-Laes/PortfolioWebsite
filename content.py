@@ -72,7 +72,11 @@ SITE = {
         "history. I'm also learning French.",
     ],
     # Fill these in and the buttons appear in the Contact section.
-    "email": "robert.laes7@gmail.com",
+    # (label, address) pairs; the first is the one used for "Get in touch".
+    "emails": [
+        ("University", "laes@ualberta.ca"),
+        ("Personal", "robert.laes7@gmail.com"),
+    ],
     "linkedin": "https://www.linkedin.com/in/robert-laes",
     "github": "https://github.com/Robert-Laes",
     "repo": "https://github.com/Robert-Laes/PortfolioWebsite",
@@ -121,20 +125,6 @@ SKILLS = {
         "Excel",
     ],
 }
-
-_TCC_MATH = Markup(
-    '<div class="eq">'
-    '<math display="block"><mrow>'
-    '<mover><mi>Q</mi><mo accent="true">˙</mo></mover>'
-    '<mo>=</mo><mi>G</mi><mspace width="0.1em"></mspace>'
-    '<mi mathvariant="normal">Δ</mi><mi>T</mi>'
-    "</mrow></math>"
-    "<p>Heat flow <math><mover><mi>Q</mi><mo accent=\"true\">˙</mo></mover></math> "
-    "across a joint (W) equals its conductance <math><mi>G</mi></math> (W/K) "
-    'times the temperature drop <math><mi mathvariant="normal">Δ</mi><mi>T</mi></math> '
-    "(K) across it. A low <math><mi>G</mi></math> traps heat on the hot side.</p>"
-    "</div>"
-)
 
 PROJECTS = [
     # Order = order of the project tabs. Strongest aerospace work first, AlbertaSat
@@ -301,7 +291,6 @@ PROJECTS = [
             "bounded the uncertainty."
         ),
         "skills": ["Contact conductance", "Spacecraft thermal control", "Heat transfer", "Literature review", "Ansys Thermal Desktop"],
-        "math": _TCC_MATH,
         "bullets": [
             Markup("I estimated the conductance of an M3 aluminium nut on a stainless rod at {}.").format(_g("0.005", "0.01")),
             Markup("I compared aluminium and stainless washers in vacuum. Aluminium washers gave {}.").format(_g("0.092", "0.149")),
@@ -437,26 +426,17 @@ EDUCATION = {
         "Certified SolidWorks Associate (CSWA)",
         "Security assessed under Canada's Controlled Goods Program",
     ],
-    # Topics covered so far, most relevant first (from the September 2026 transcript)
+    # Subject areas covered so far, most relevant first. General subjects rather than course
+    # titles: a reader scanning for "can he do thermal" gets the answer in one line.
     "coursework": [
-        "Heat transfer",
-        "Thermodynamics",
+        "Heat transfer and thermodynamics",
         "Fluid mechanics",
-        "Advanced strength of materials",
-        "Measurements and instrumentation",
-        "Boundary value problems and PDEs",
+        "Solid mechanics and materials",
         "Dynamics",
         "Mechanical design and CAD",
-        "Materials science",
-        "Electrical engineering fundamentals",
-    ],
-    # Topics in the winter 2027 term, after the Blue Sky co-op
-    "next_term": [
-        "Applied thermodynamics",
-        "Compressible flow",
-        "Numerical methods",
-        "Mechanical design II",
-        "Mechanics of machines",
+        "Measurement and instrumentation",
+        "Engineering mathematics",
+        "Electrical fundamentals",
     ],
 }
 
@@ -466,10 +446,3 @@ LANGUAGES = [
     ("French", "learning, aiming for B1"),
 ]
 
-# (title, author, "now" or "next"): "now" books show under "Reading now", the rest under "Up next"
-READING = [
-    ("Skunk Works", "Ben Rich", "now"),
-    ("Cosmos", "Carl Sagan", "now"),
-    ("More Than My Share of It All", "Kelly Johnson", "next"),
-    ("Carrying the Fire", "Michael Collins", "next"),
-]

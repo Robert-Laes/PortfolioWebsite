@@ -33,6 +33,7 @@ a:hover { color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; border-radius: 4px; }
 .dim { color: var(--dim); }
 [hidden] { display: none !important; }
+html.dragging, html.dragging * { user-select: none !important; -webkit-user-select: none !important; }
 .skip { position: absolute; left: -999px; top: 8px; z-index: 100; padding: 8px 14px; border-radius: 6px; background: var(--accent); color: var(--paper); }
 .skip:focus { left: 8px; }
 
@@ -42,11 +43,15 @@ a:hover { color: var(--ink); }
 /* ---------- nav ---------- */
 .nav { position: sticky; top: 0; z-index: 20; background: rgba(247, 244, 238, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .nav-inner { max-width: 1240px; margin: 0 auto; padding: 12px 28px; display: flex; align-items: center; gap: 16px; }
-.brand { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 1rem; letter-spacing: 0.01em; margin-right: auto; }
+.brand { font-family: var(--display); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 1.22rem; letter-spacing: -0.012em; line-height: 1; margin-right: auto; }
 .links { display: flex; gap: 2px; }
 .links a { color: var(--dim); text-decoration: none; padding: 7px 11px; font-size: 0.93rem; }
 .links a:hover { color: var(--ink); }
 .links a.active { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+.nav-resume { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 6px 12px;
+  border: 1px solid rgba(29, 32, 36, 0.28); border-radius: 7px; color: var(--ink); text-decoration: none;
+  font-size: 0.88rem; font-weight: 600; transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+.nav-resume:hover, .nav-resume:focus-visible { color: #fffdf9; background: var(--accent); border-color: var(--accent); }
 .burger { display: none; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; place-items: center; }
 
 /* ---------- hero ---------- */
@@ -58,9 +63,7 @@ a:hover { color: var(--ink); }
 .lead { opacity: 0.88; max-width: 34em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 1.6em 0; }
 .btn { display: inline-flex; align-items: center; gap: 9px; padding: 0.7em 1.2em; border-radius: 8px; font: inherit; font-size: 0.95rem; font-weight: 600; text-decoration: none; cursor: pointer; color: var(--ink); background: rgba(255, 253, 249, 0.6); border: 1px solid rgba(29, 32, 36, 0.3); transition: border-color 0.15s, background-color 0.15s; }
-.btn:hover { color: var(--ink); border-color: var(--ink); }
-.btn.primary { color: #fffdf9; background: var(--accent); border-color: var(--accent); }
-.btn.primary:hover { background: #17619a; border-color: #17619a; }
+.btn:hover, .btn:focus-visible { color: #fffdf9; background: var(--accent); border-color: var(--accent); }
 .hint { font-size: 0.9rem; color: var(--dim); max-width: 31em; padding-left: 14px; border-left: 2px solid; border-image: linear-gradient(var(--accent), var(--accent2)) 1; }
 .linkish { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .linkish:hover { color: var(--ink); }
@@ -102,9 +105,9 @@ a:hover { color: var(--ink); }
 .hud.away { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s 0.3s; }
 
 /* ---------- page body over the dimmed sky ---------- */
-.page { position: relative; overflow-x: clip; background: linear-gradient(to bottom, rgba(247, 244, 238, 0) 0, var(--paper) 220px); padding-bottom: 20px; }
+.page { position: relative; overflow-x: clip; background: linear-gradient(to bottom, rgba(247, 244, 238, 0) 0, var(--paper) 220px); }
 .section { --pad-top: 110px; max-width: 1240px; margin: 0 auto; padding: var(--pad-top) 28px 0; scroll-margin-top: calc(var(--land) - var(--pad-top)); }
-#skills { scroll-margin-top: calc(var(--land) - 18px); }   /* the map's own padding sits above its heading */
+#skills { scroll-margin-top: var(--land); }
 #contact { scroll-margin-top: var(--land); }
 .sec-head { margin-bottom: 30px; max-width: 46rem; }
 .sec-head h2 { font-family: var(--display); font-size: clamp(2.1rem, 4.6vw, 3.2rem); font-weight: 600; letter-spacing: -0.01em; margin-bottom: 0.35em; }
@@ -138,19 +141,32 @@ a:hover { color: var(--ink); }
 .tab.dim { opacity: 0.38; }
 .tab.match::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent2); box-shadow: 0 0 12px var(--accent2); }
 
-/* wide screens: the open project on the left, the skill map beside it, both the same height */
-.work-body { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
-.stage { position: relative; height: clamp(640px, 82vh, 740px); overflow: hidden; border-right: 1px solid var(--line); }
+/* wide screens: the write-up on the left, its pictures and the skills it used on the right */
+.work-body { display: block; }
+.stage { position: relative; overflow: hidden; }
 .panel { position: absolute; inset: 0; }
-.panel-inner { height: 100%; display: grid; grid-template-rows: 30% minmax(0, 1fr); }
-/* switching projects: the new one fades in while sliding a little from the side you moved toward */
-/* hovering the photos makes the photo band taller (mouse only, wide screens), like the project and map columns */
-@media (hover: hover) and (pointer: fine) and (min-width: 1101px) {
-  .panel-inner { transition: grid-template-rows 0.4s cubic-bezier(0.3, 0.7, 0.3, 1); }
-  .panel-inner:has(.gallery:hover) { grid-template-rows: 44% minmax(0, 1fr); }
-}
-.nda { display: flex; align-items: center; gap: 7px; margin: -0.2em 0 0.7em; font-size: 0.82rem; color: var(--dim); }
-.nda .icon { width: 15px; height: 15px; }
+.panel-inner { height: 100%; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+/* placed explicitly: the fade below also sits in the text cell, and auto-placement would shuffle them */
+.info { grid-area: 1 / 1; }
+.panel-media { grid-area: 1 / 2; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; border-left: 1px solid var(--line); background: var(--paper); }
+/* the skills this project used, directly under its pictures */
+.used { padding: 16px 22px 20px; border-top: 1px solid var(--line); background: var(--panel-solid); }
+.used h4 { margin: 0 0 11px; color: var(--dim); border-bottom-color: rgba(29, 32, 36, 0.18); }
+.about-facts h3 { color: var(--accent); }
+.used .skill-chips { margin: 0; }
+/* Withheld hardware: a quiet centred note where the photo would be. A full sheet of section
+   hatching read as a broken image at panel size, which is the opposite of what it should say. */
+.withheld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  min-height: 0; padding: 32px 36px; text-align: center; background: var(--paper); }
+/* a ruled border inset from the edge, as on a blank drawing sheet: the column reads as
+   deliberately left empty rather than as something that failed to load */
+.withheld::before { content: ""; position: absolute; inset: 22px; border: 1px solid rgba(29, 32, 36, 0.16); pointer-events: none; }
+.wh-lock { width: 30px; height: 30px; color: var(--dim); opacity: 0.75; }
+.wh-head { margin: 0; font-weight: 650; font-size: 0.95rem; color: var(--ink); }
+.wh-sub { margin: 0; max-width: 28em; font-size: 0.87rem; line-height: 1.55; color: var(--dim); }
+/* a lock on the tab, so protected work is expected before the panel opens */
+.tab-cat { display: inline-flex; align-items: center; gap: 5px; }
+.tab-lock { width: 11px; height: 11px; flex: none; opacity: 0.7; }
 
 /* full-screen photo viewer */
 .lightbox { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 56px 72px; background: rgba(29, 32, 36, 0.93); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: lbIn 0.2s ease both; }
@@ -194,16 +210,7 @@ a:hover { color: var(--ink); }
 .dots { position: absolute; left: 0; right: 0; bottom: 50px; z-index: 3; display: flex; justify-content: center; gap: 6px; }
 .dot { width: 18px; height: 3px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; background: rgba(29, 32, 36, 0.3); }
 .dot.on { background: var(--accent); width: 30px; }
-/* contain:paint keeps scrolling on the compositor's fast path (measured: 0 long frames vs ~8 without) */
-.info { padding: 24px 28px 22px; overflow-y: auto; min-height: 0; contain: paint; scrollbar-width: thin; scrollbar-color: rgba(29, 32, 36, 0.28) transparent; }
-/* more text below: fade the bottom edge so it's clear the panel scrolls */
-/* "more below" fade. Anything painted inside the scrolling box (a mask, or a sticky strip) makes the
-   browser repaint the whole panel every frame. This sits on the panel behind it, so scrolling is free. */
-.panel-inner { position: relative; }
-.panel-inner::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; pointer-events: none; opacity: 0; transition: opacity 0.2s;
-  background: linear-gradient(rgba(247, 244, 238, 0), var(--panel-solid));
-  will-change: opacity; transform: translateZ(0); }   /* own layer: the text scrolls under it without repainting */
-.panel-inner.more::after { opacity: 1; }
+.info { padding: 26px 30px 26px; min-width: 0; }
 .card-meta { color: var(--accent); font-size: 0.85rem; margin-bottom: 0.4em; }
 .detail-title { font-family: var(--display); font-size: clamp(1.35rem, 2.2vw, 1.8rem); margin-bottom: 0.45em; }
 .detail-blurb { color: var(--ink); opacity: 0.88; }
@@ -227,7 +234,7 @@ a:hover { color: var(--ink); }
 .info .eq math[display="block"] { margin-bottom: 8px; font-size: 1.35rem; }
 .info .eq p { color: var(--dim); font-size: 0.88rem; margin: 0; }
 .skill-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 1em 0 0.9em; }
-.skill-chip { font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; color: var(--accent2); background: rgba(20, 114, 173, 0.07); border: 1px solid rgba(154, 59, 36, 0.35); }
+.skill-chip { font-size: 0.8rem; line-height: 1.35; padding: 4px 11px; border-radius: 999px; color: var(--accent); background: rgba(20, 114, 173, 0.07); border: 1px solid rgba(20, 114, 173, 0.3); }
 
 /* image placeholder, drawn as a CAD section hatch */
 .ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; color: var(--dim); background: repeating-linear-gradient(135deg, rgba(29, 32, 36, 0.08) 0 1px, transparent 1px 10px), var(--panel-solid); }
@@ -247,76 +254,126 @@ a:hover { color: var(--ink); }
 .title-block .tb-title dd { font-family: "IBM Plex Sans", sans-serif; font-weight: 650; font-size: 0.95rem; line-height: 1.25; }
 .title-block .tb-file dd { color: var(--accent); }
 
-/* ---------- skill map ---------- */
-/* skills: a plain grouped list beside the open project */
+/* ---------- all skills: a dropdown closing the work module ---------- */
+.skills { border-top: 1px solid var(--line); background: rgba(29, 32, 36, 0.025); }
 .skills.flash { animation: mapFlash 1.4s ease-out; }
-@keyframes mapFlash { 0% { box-shadow: inset 0 0 0 2px rgba(20, 114, 173, 0.85), inset 0 0 40px rgba(20, 114, 173, 0.14); } 100% { box-shadow: inset 0 0 0 2px rgba(20, 114, 173, 0), inset 0 0 40px rgba(20, 114, 173, 0); } }
-.skills { padding: 22px 24px; min-width: 0; overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 30%, rgba(20, 114, 173, 0.05), rgba(247, 244, 238, 0) 65%), rgba(247, 244, 238, 0.7); }
-.skills > h3 { font-size: 1.05rem; margin-bottom: 0.3em; }
-.skills-sub { font-size: 0.85rem; color: var(--dim); margin-bottom: 1.4em; max-width: 34em; }
-.skill-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1.4em 26px; }
-.skill-group h4 { font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-bottom: 0.5em; }
-.skill-group ul { list-style: none; display: grid; gap: 4px; }
+@keyframes mapFlash { 0% { box-shadow: inset 0 0 0 2px rgba(20, 114, 173, 0.85); } 100% { box-shadow: inset 0 0 0 2px rgba(20, 114, 173, 0); } }
+/* a section is a wide block, so it glows rather than taking a hard inset rule */
+.section.flash, .sec-body.flash { animation: secFlash 1.5s ease-out; border-radius: 12px; }
+@keyframes secFlash { 0%, 18% { background: rgba(20, 114, 173, 0.09); } 100% { background: rgba(20, 114, 173, 0); } }
+.skills > summary { display: flex; align-items: center; gap: 10px; padding: 15px 24px; cursor: pointer; list-style: none;
+  font-weight: 650; font-size: 0.95rem; color: var(--ink); transition: background-color 0.15s, color 0.15s; }
+.skills > summary::-webkit-details-marker { display: none; }
+.skills > summary:hover { color: var(--accent); background: rgba(20, 114, 173, 0.06); }
+.skills > summary:focus-visible { outline: 2px solid var(--accent2); outline-offset: -3px; }
+.sum-count { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+/* a drawn chevron, turning a quarter when the list opens */
+.chev { margin-left: auto; width: 9px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease; }
+.skills[open] > summary .chev { transform: translateY(2px) rotate(225deg); }
+.skill-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5em 30px; padding: 4px 24px 26px; }
+/* The page has one small-label style: mono, uppercase, letterspaced, sitting on a rule that spans
+   its column. The label reads first and the rule closes the line under it, which is steadier than
+   a bar trailing off the end of the words. */
+.skill-group h4, .edu-h, .about-facts h3, .used h4, .cgroup h3 {
+  display: block; font-family: var(--mono); font-size: 0.82rem; font-weight: 600;
+  letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent);
+  padding-bottom: 0.55em; margin-bottom: 0.9em; border-bottom: 1px solid rgba(20, 114, 173, 0.28); }
+/* the GPA carries the same label inline, where a rule would run into the figure */
+.gpa .edu-h { display: inline; padding: 0; margin: 0; border: 0; }
+.skill-group ul { list-style: none; display: grid; gap: 5px; }
 .skill-group li { font-size: 0.92rem; color: var(--dim); }
 
-/* ---------- education ---------- */
-.edu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; }
-.edu h3 { font-size: 1.3rem; margin-bottom: 0.4em; }
-.gpa { font-size: 1.15rem; font-weight: 600; color: var(--accent); }
-.plain { list-style: none; display: grid; gap: 6px; }
-.course-list { list-style: none; columns: 2; column-gap: 28px; color: var(--dim); }
-.course-list li { padding: 4px 0; break-inside: avoid; }
-.edu .next-term { margin-top: 1.4em; }
+/* ---------- education ----------
+   A rail on the left carrying the school's identity and its GPA, a stack of ruled bands on the
+   right. The rule between them runs the full height, so the rail reading short is the shape of
+   the layout rather than a hole in it. */
+.edu { display: grid; grid-template-columns: 330px minmax(0, 1fr); }
+.edu-rail { padding-right: 44px; border-right: 1px solid var(--line); }
+.edu-stack { padding-left: 44px; display: grid; gap: 2.1rem; align-content: start; }
+.edu h3 { font-family: var(--display); font-size: 1.35rem; font-weight: 600; margin-bottom: 0.25em; }
+.edu-meta { font-size: 0.95rem; color: var(--dim); margin-bottom: 1.6em; }
+/* the GPA reads as a figure under its own label, not as a third heading */
+.gpa { font-family: var(--mono); font-size: 1.6rem; font-weight: 500; font-variant-numeric: tabular-nums;
+  color: var(--ink); margin-bottom: 0; }
+.gpa-of { font-size: 0.9rem; color: var(--dim); margin-left: 6px; }
+.gpa .edu-h { display: block; margin-bottom: 0.65em; }
+.edu-h { margin: 0 0 0.9em; }
+.plain { list-style: none; display: grid; gap: 7px; }
+.edu .plain li, .course-list li { font-size: 0.97rem; color: var(--dim); }
+.course-list, .edu .plain.two-up { list-style: none; display: block; columns: 2; column-gap: 36px; }
+.course-list li, .edu .plain.two-up li { padding: 4px 0; break-inside: avoid; }
 
-.edu-h { font-size: 0.85rem; font-weight: 600; color: var(--accent); margin: 1.4em 0 0.5em; }
-.panel-inner.no-media { grid-template-rows: none; grid-template-columns: minmax(0, 1fr); }
-.panel-inner.no-media .info { max-width: 46rem; }
+/* no pictures yet: the plate fills the column, so the panel keeps its two-column shape */
+.panel-media > .plate { min-height: 0; }
+.panel-inner.no-shots .panel-media { background: var(--panel-solid); }
+.panel-media > .withheld { min-height: 0; }
 
 /* ---------- about ----------
-   Three columns that end at roughly the same depth (portrait ~325px, prose ~300px, facts ~290px),
-   so the section has no dead corner. Contact is a separate full-width band below, which gives the
-   section a deliberate endpoint instead of a card floating beside empty space. */
-.about { display: grid; grid-template-columns: 260px minmax(0, 1fr) 250px; gap: 44px; align-items: start; }
-/* no portrait yet: two balanced columns, and the facts split in two so the prose keeps a readable
-   line length (~70 characters) instead of stretching the full width */
-.about.no-portrait { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
-.about.no-portrait .about-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5em 28px; }
+   Two columns, no frame: the portrait on the left, the prose and the language list stacked on the
+   right. The portrait keeps a 4:5 crop and sets the depth of the row; the language list is pushed
+   to the foot of its own column, so the two columns finish on exactly the same line. */
+.about { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  gap: 26px 44px; align-items: stretch; }
+.about-text { grid-column: 2; }
+/* capped columns packed to the left: auto-fit with a 1fr max stretched two groups to the full
+   width of the prose and left a canyon between them */
+.about-facts { grid-column: 2; align-self: end; grid-template-columns: repeat(auto-fit, minmax(180px, 250px)); justify-content: start; gap: 1.4em 44px; }
+/* no portrait yet: prose on the left, the short facts beside it, so the measure stays readable
+   and the section does not end with an empty half. Top-aligned, so the ruled label sits level with
+   the first line of prose. */
+.about.no-portrait { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.about.no-portrait .about-text { grid-column: 1; }
+.about.no-portrait .about-facts { grid-column: 2; grid-row: 1; align-self: start; }
+.about-text { max-width: 41rem; }   /* about 72 characters a line */
 
-.portrait { aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.portrait { grid-area: 1 / 1 / span 2 / auto; align-self: stretch; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .portrait img, .portrait .ph { width: 100%; height: 100%; object-fit: cover; }
 .about-text > p { font-size: 1.05rem; line-height: 1.7; }
 .about-text > p:last-child { margin-bottom: 0; }
-.about-facts { display: grid; gap: 1.6em; align-content: start; }
-.about-facts .sub-h { margin-top: 1.1em; }
-.about-facts h3 { font-size: 0.95rem; margin-bottom: 0.5em; color: var(--accent); }
+.about-facts { display: grid; align-content: start; }
 .about-facts .plain { gap: 4px; font-size: 0.95rem; }
 
-/* contact band: the section's call to action, spanning the full measure */
-.contact-band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 48px; align-items: center;
-  margin-top: 52px; padding-top: 30px; border-top: 1px solid var(--line); }
-.contact-say h3 { font-family: var(--display); font-size: 1.5rem; margin-bottom: 0.3em; }
-.contact-say p { max-width: 34em; margin: 0; color: var(--dim); }
-.contact-links { display: flex; flex-wrap: wrap; gap: 10px; }
-.contact-links .btn { padding: 0.72em 1.15em; color: var(--ink); background: rgba(255, 253, 249, 0.7); border-color: rgba(29, 32, 36, 0.24);
-  transition: background-color 0.18s, border-color 0.18s, color 0.18s; }
-.contact-links .btn:hover, .contact-links .btn:focus-visible { color: #fffdf9; background: var(--accent); border-color: var(--accent); }
-.btn-sub { margin-left: 2px; font-family: var(--mono); font-size: 0.7rem; font-weight: 400; opacity: 0.75; white-space: nowrap; }
+/* Contact. Two ruled-label columns: the addresses on the left, the profile links on the right.
+   An address is text to read and copy, so it carries no button chrome; the copy control is the
+   only thing here that behaves like a button. */
+/* Two columns of equal width. Every row is the same height in both, so the first item on the left
+   sits level with the first on the right, and the second with the second. */
+.contact-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; max-width: 880px; }
+.cgroup ul { list-style: none; display: grid; gap: 10px; }
+.cgroup li { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.cval { font-family: var(--mono); font-size: 0.98rem; color: var(--ink); text-decoration: none;
+  user-select: text; overflow-wrap: anywhere; }
+.cval:hover, .cval:focus-visible { color: var(--accent); }
+.clink { display: inline-flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 600;
+  color: var(--ink); text-decoration: none; }
+.clink:hover, .clink:focus-visible { color: var(--accent); }
+.copy-btn { flex: none; width: 32px; height: 32px; margin-left: auto; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid rgba(29, 32, 36, 0.22); border-radius: 7px; color: var(--dim);
+  background: transparent; transition: color 0.15s, border-color 0.15s, background-color 0.15s; }
+.copy-btn:hover, .copy-btn:focus-visible { color: var(--ink); border-color: var(--ink); }
+.copy-btn.done { color: #fffdf9; background: var(--accent); border-color: var(--accent); }
+
+/* copy confirmation: one banner at the top of the window, so it appears in the same place however
+   far down the page the button that was pressed happens to be */
+.toast { position: fixed; top: 78px; left: 50%; z-index: 120; display: flex; align-items: center; gap: 9px;
+  padding: 10px 18px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; color: #fffdf9;
+  background: var(--accent); box-shadow: 0 10px 28px rgba(29, 32, 36, 0.22);
+  transform: translate(-50%, -14px); opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease; }
+.toast[hidden] { display: none !important; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast code { font-family: var(--mono); font-size: 0.82rem; opacity: 0.88; }
 
 /* ---------- the orbits ---------- */
-.table-wrap { overflow-x: auto; margin-bottom: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.orbits-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; white-space: nowrap; }
-.orbits-table th, .orbits-table td { padding: 11px 16px; text-align: left; border-bottom: 1px solid var(--line); }
-.orbits-table thead th { color: var(--dim); font-weight: 500; }
-.orbits-table tbody tr:last-child th, .orbits-table tbody tr:last-child td { border-bottom: 0; }
-.orbits-table tbody th { font-weight: 600; }
-.orbits-table td { font-family: var(--mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
 .eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .eq { min-width: 0; margin: 0; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .eq > math[display="block"] { font-size: 1.3rem; margin: 0 0 16px; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .eq > math[display="block"] + math[display="block"] { margin-top: -4px; }
 .eq figcaption { color: var(--dim); font-size: 0.92rem; margin: 0; }
+.eqs-head { font-family: var(--display); font-size: 1.45rem; margin: 0 0 0.25em; }
+.eqs-note { color: var(--dim); font-size: 0.92rem; margin: 0 0 20px; max-width: 48rem; }
 .constants { color: var(--dim); font-size: 0.88rem; max-width: 62rem; margin-top: 26px; line-height: 1.8; }
+.constants + .constants { margin-top: 14px; }
 /* Archivo has no math table, so equations need a real math font to lay out radicals, scripts and fractions */
 @font-face { font-family: "STIX Two Math"; src: url("fonts/STIXTwoMath-Regular.woff2") format("woff2"); font-display: swap; }
 math { font-family: "STIX Two Math", math; font-size: 1.12em; }
@@ -326,12 +383,10 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
 .contact .cta { margin-top: 0; }
 /* The rule sits on a pseudo-element inset by the footer's own padding, so it lines up with every
    other element on the page. A border on .footer itself spanned 1240px while content spans 1184. */
-.footer { position: relative; max-width: 1240px; margin: 110px auto 0; padding: 24px 28px 34px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 0.86rem; }
+.footer { position: relative; max-width: 1240px; margin: 76px auto 0; padding: 22px 28px 30px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 0.86rem; }
 .footer::before { content: ""; position: absolute; left: 28px; right: 28px; top: 0; border-top: 1px solid var(--line); }
-/* On the portfolio the contact band already draws a rule just above, so a second one is noise: the
-   footer is fine print by its size and colour. It tucks under the band as the tail of one closing block. */
-.section:has(.contact-band) + .footer { margin-top: 48px; }
-.section:has(.contact-band) + .footer::before { display: none; }
+/* the footer tucks under the contact section as the tail of one closing block */
+#contact + .footer { margin-top: 56px; }
 
 /* ---------- the orbits page ---------- */
 .specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 36px; }
@@ -365,11 +420,9 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
   .cta { margin: 1.1em 0; }
 }
 @media (max-width: 1100px) {
-  /* skills move under the project */
-  .work-body { grid-template-columns: minmax(0, 1fr); }
-  .stage { height: clamp(520px, 66vh, 610px); border-right: 0; border-bottom: 1px solid var(--line); }
-  .panel-inner { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
-  .skills { border-top: 1px solid var(--line); }
+  .panel-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .used { padding: 14px 18px 18px; }
+  .info { padding: 22px 24px; }
 }
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
@@ -382,21 +435,24 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
   .hud.collapsed { width: auto; }
   .hud.away { opacity: 1; transform: none; pointer-events: auto; visibility: visible; }
 
-  /* phones and tablets: the strip scrolls sideways and the project stacks under its pictures */
+  /* phones and tablets: the strip scrolls sideways, then the write-up, then its pictures and skills */
   .tab { flex: 0 0 158px; }
   .stage { height: auto; }
   .panel { position: relative; inset: auto; }
   .panel-inner { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .info { grid-area: 1 / 1; }
+  .panel-media { grid-area: 2 / 1; border-left: 0; border-top: 1px solid var(--line); }
   .gallery { height: 280px; }
-  .info { overflow: visible; }
+  .skill-groups { padding: 4px 20px 24px; }
+  .skills > summary { padding: 14px 20px; }
 
+  /* the rail stops being a column, so its rule moves underneath it */
   .edu { grid-template-columns: minmax(0, 1fr); }
-  /* tablets: portrait beside the prose, the short facts in a row underneath */
-  .about { grid-template-columns: 220px minmax(0, 1fr); gap: 32px; }
-  .about.no-portrait { grid-template-columns: minmax(0, 1fr); }
-  .about-facts { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px; }
-  .portrait { max-width: 300px; }
-  .contact-band { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 40px; }
+  .edu-rail { padding: 0 0 26px; border-right: 0; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+  .edu-rail .edu-meta { margin-bottom: 1.2em; }
+  .edu-stack { padding-left: 0; }
+  /* tablets: a narrower portrait, everything else as on desktop */
+  .about { grid-template-columns: 240px minmax(0, 1fr); gap: 22px 32px; }
   .eqs, .specs { grid-template-columns: minmax(0, 1fr); }
   .eq > math[display="block"] { font-size: 1.05rem; }
 }
@@ -405,16 +461,30 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
   .burger { display: inline-grid; }
   .links { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; padding: 10px 28px 16px; background: var(--panel-solid); border-bottom: 1px solid var(--line); }
   .links.open { display: flex; }
+  .nav-resume { margin: 8px 0 0; align-self: flex-start; }
   .links a.active { box-shadow: none; color: var(--accent); }
   /* phones: one column all the way down */
   .about, .about.no-portrait { grid-template-columns: minmax(0, 1fr); }
+  .portrait { grid-area: auto; align-self: start; max-width: 320px; }
+  .about { grid-template-rows: auto; }
+  .about-text, .about-facts { grid-column: 1; align-self: auto; }
+  /* the wide layout puts the facts in a second column; here they go back under the prose */
+  .about.no-portrait .about-text, .about.no-portrait .about-facts { grid-column: 1; grid-row: auto; align-self: auto; }
   .about-facts, .about.no-portrait .about-facts { grid-template-columns: minmax(0, 1fr); gap: 1.5em; }
-  .contact-links .btn { width: 100%; justify-content: flex-start; }
-  .course-list { columns: 1; }
+  /* a full address will not share a line with its label at this width */
+  .contact-links { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .course-list, .edu .plain.two-up { columns: 1; }
   .section { --pad-top: 80px; }
 }
+/* Moving between the portfolio and the orbits page is a full navigation, so the simulation tears
+   down and starts again. A short cross-fade covers that, where the browser supports it. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  /* the wildcard above does not reach the transition pseudo-elements, so name them */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 @media print {
   #sky, .nav, .hud, .skip { display: none !important; }

@@ -204,11 +204,13 @@
   var W = 0, H = 0, dpr = 1;
   var cx = 0, cy = 0, scale = 1, dim = 1, sceneR = 1;
   var focus = [0, 0, 0];
-  var zoom = 0, zoomTarget = 0;
+  var zoom = 0, zoomTarget = 0, zoomFrom = 0, zoomT0 = -1e9, ZOOM_MS = 1150;
   var view = "near";   // "near" (Earth and Ex-Alta 3) or "far" (out to L2)
   var lastSun = null;   // where the Sun was drawn last frame (null when off-screen); read by the debug handle
   var camAz = sunRA0 + 0.3 - Math.PI, camEl = 0.42;
-  var pointerX = 0, pointerY = 0;
+  var settled = false;   // false until the first frame has placed the camera at its resting angle
+  // how far the viewer has turned the scene from its resting angle, in radians
+  var dragAz = 0, dragEl = 0;
   var R = [1, 0, 0], U = [0, 0, 1], D = [0, -1, 0];
 
   function setCamera(az, el) {
@@ -253,14 +255,14 @@
     }
     var p = heroProgress();
     var heroX = 0.7 * W, heroY = 0.5 * H, heroR = Math.min(0.31 * W, 0.47 * H);
-    // scrolling down slides the scene off to the left and fades it out by the end of the hero
-    cx = heroX - smoothstep(p) * (heroX + heroR * 0.4);
+    // scrolling down fades the scene out in place
+    cx = heroX;
     cy = heroY;
     sceneR = heroR;
     var km = Math.exp(lerp(Math.log(NEAR_KM), Math.log(FAR_KM), ze));
     scale = sceneR / km;
     focus = [F.L2.x * 0.52 * ze, F.L2.y * 0.52 * ze, F.L2.z * 0.52 * ze];   // a little past halfway to L2, so the halo stays clear of the hero text
-    dim = 1 - smoothstep(Math.min(1, p / 0.9));
+    dim = 1 - smoothstep(Math.min(1, p / 0.75));   // gone before the hero has fully left
   }
 
   function resize() {
@@ -425,10 +427,12 @@
   }
 
   function strokeOrbit(paths, front, isSel, isHov, alpha) {
-    ctx.lineWidth = isSel ? 1.7 : isHov ? 1.4 : 1;
-    ctx.globalAlpha = alpha * (front ? (isSel ? 0.95 : 0.7) : (isSel ? 0.4 : 0.24));
+    ctx.lineWidth = isSel ? 1.7 : isHov ? 1.4 : 1.2;
+    ctx.globalAlpha = alpha * (isSel ? 0.95 : isHov ? 0.9 : 0.8);
+    ctx.setLineDash(front ? [] : [5, 5]);   // the half behind Earth is a hidden line
     ctx.strokeStyle = HOT; ctx.stroke(front ? paths.frontSun : paths.backSun);
     ctx.strokeStyle = COLD; ctx.stroke(front ? paths.frontShade : paths.backShade);
+    ctx.setLineDash([]);
   }
 
   function marker(x, y, color, alpha) {
@@ -437,40 +441,6 @@
     ctx.strokeStyle = "rgba(247,244,238,0.85)"; ctx.lineWidth = 1; ctx.strokeRect(x - 3, y - 3, 6, 6);
   }
 
-  // a dimension line with arrowheads at both ends and the measurement above it
-  function dimension(x1, y1, x2, y2, text, alpha) {
-    var a = Math.atan2(y2 - y1, x2 - x1), head = 7;
-    var len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-    ctx.globalAlpha = alpha; ctx.strokeStyle = INK; ctx.lineWidth = 1;
-    ctx.font = FONT;
-    // the line breaks around the measurement rather than striking through it
-    var half = text ? ctx.measureText(text).width / 2 + 6 : 0;
-    var mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    ctx.beginPath();
-    if (half > 0 && half < len / 2 - 4) {
-      ctx.moveTo(x1, y1); ctx.lineTo(mx - ux * half, my - uy * half);
-      ctx.moveTo(mx + ux * half, my + uy * half); ctx.lineTo(x2, y2);
-    } else {
-      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-    }
-    ctx.stroke();
-    [[x1, y1, a], [x2, y2, a + Math.PI]].forEach(function (q) {
-      ctx.beginPath();
-      ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(q[2] - 0.34) * head, q[1] + Math.sin(q[2] - 0.34) * head);
-      ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(q[2] + 0.34) * head, q[1] + Math.sin(q[2] + 0.34) * head);
-      ctx.stroke();
-    });
-    if (text) {   // set along the line, always reading left to right
-      ctx.save();
-      ctx.translate(mx, my);
-      ctx.rotate(Math.abs(a) > Math.PI / 2 ? a + Math.PI : a);
-      ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    }
-    return { x: mx, y: my };
-  }
   // dash-dot, the drawing convention for an axis or a path
   function centreLine(pts, alpha, col) {
     ctx.globalAlpha = alpha; ctx.strokeStyle = col || INK; ctx.lineWidth = 1;
@@ -496,16 +466,77 @@
   var warp = reduceMotion ? 1 : 600, live = reduceMotion;   // reduced motion starts at real time
   var targets = [];
 
+  // Click and drag turns the view. A press only becomes a drag once it has moved past SLOP, so a
+  // plain click still selects a spacecraft; past that the click afterwards is swallowed.
+  var SLOP = 5;
+  var drag = null, dragging = false, swallowClick = false;
+  // vAz/vEl: how fast the last few pointer events were turning the view, in radians per SECOND
+  // (per event would depend on how often the browser reports the pointer). On release it becomes
+  // glideAz/glideEl, a short follow-through so the scene eases to a stop instead of stopping dead.
+  var vAz = 0, vEl = 0, glideAz = 0, glideEl = 0, lastMoveT = 0;
+  var GLIDE_TAU = 0.06, GLIDE_MAX = 2.2;   // seconds to decay by 1/e, and a ceiling on a hard flick
+
+  function setCursor() {
+    var c = dragging ? "grabbing" : hovered ? "pointer" : pointer.free ? "grab" : "";
+    if (document.documentElement.style.cursor !== c) { document.documentElement.style.cursor = c; }
+  }
+
+  window.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || (e.target.closest && e.target.closest(BLOCKING))) { return; }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" };
+    if (e.pointerType !== "touch" && e.cancelable) { e.preventDefault(); }   // no text selection from here
+  });
+
   window.addEventListener("pointermove", function (e) {
-    if (e.pointerType !== "touch") { pointerX = e.clientX / W - 0.5; pointerY = e.clientY / H - 0.5; }
     pointer.x = e.clientX; pointer.y = e.clientY;
     pointer.free = !(e.target.closest && e.target.closest(BLOCKING));
-  }, { passive: true });
+    if (drag && e.pointerId === drag.id) {
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!dragging) {
+        if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) { setCursor(); return; }
+        // on a touch screen a mostly-vertical swipe is the reader scrolling the page, not turning
+        // the view, so let it through and give up on this gesture
+        if (drag.touch && Math.abs(dy) > Math.abs(dx)) { drag = null; setCursor(); return; }
+        dragging = true;
+        document.documentElement.classList.add("dragging");
+        if (window.getSelection) { var sel = window.getSelection(); if (sel.removeAllRanges) { sel.removeAllRanges(); } }
+      }
+      if (e.cancelable) { e.preventDefault(); }
+      var stepAz = -dx / W * 3.0;                                   // drag right, the scene turns right
+      var stepEl = -dy / H * 1.6;                                   // drag down, the view drops
+      dragAz += stepAz;
+      dragEl = Math.max(-1.2, Math.min(1.2, dragEl + stepEl));
+      var tNow = e.timeStamp || performance.now();
+      var gap = Math.min(0.25, Math.max(0.008, (tNow - (lastMoveT || tNow)) / 1000));
+      lastMoveT = tNow;
+      vAz = vAz * 0.7 + (stepAz / gap) * 0.3;                       // running average, radians per second
+      vEl = vEl * 0.7 + (stepEl / gap) * 0.3;
+      glideAz = glideEl = 0;
+      drag.x = e.clientX; drag.y = e.clientY;
+    }
+    setCursor();
+  });
+
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) { return; }
+    swallowClick = dragging;
+    if (dragging) {
+      glideAz = Math.max(-GLIDE_MAX, Math.min(GLIDE_MAX, vAz));
+      glideEl = Math.max(-GLIDE_MAX, Math.min(GLIDE_MAX, vEl));
+    }
+    vAz = vEl = 0; lastMoveT = 0;
+    drag = null; dragging = false;
+    document.documentElement.classList.remove("dragging");
+    setCursor();
+  }
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
 
   window.addEventListener("click", function (e) {
+    if (swallowClick) { swallowClick = false; return; }
     if (!hovered || (e.target.closest && e.target.closest(BLOCKING))) { return; }
-    if (hovered.id === "l2link") { select(ariel, true); }
-    else if (hovered.id === "earth") { select(lastNear, true); }
+    if (hovered.id === "l2link") { select(ariel, false); }     // to L2: a view change, not a read
+    else if (hovered.id === "earth") { select(lastNear, false); }   // back to Earth: likewise
     else { select(hovered, true); }   // hovered is already the spacecraft (pickHover unwraps target.obj)
   });
 
@@ -518,10 +549,7 @@
       });
     }
     var h = best ? (best.obj || best) : null;
-    if ((h && h.id) !== (hovered && hovered.id)) {
-      hovered = h;
-      document.documentElement.style.cursor = hovered ? "pointer" : "";
-    }
+    if ((h && h.id) !== (hovered && hovered.id)) { hovered = h; setCursor(); }
   }
 
   /* ---------- readout ---------- */
@@ -563,7 +591,8 @@
     selected = obj;
     if (obj.kind === "orbit") { lastNear = obj; }
     view = obj.kind === "l2" ? "far" : "near";
-    zoomTarget = obj.kind === "l2" ? 1 : 0;
+    var wantZoom = obj.kind === "l2" ? 1 : 0;
+    if (wantZoom !== zoomTarget) { zoomFrom = zoom; zoomT0 = performance.now(); zoomTarget = wantZoom; }
     setText("hudName", obj.name);
     setText("hudDesc", obj.desc);
     var more = $("hudMore");
@@ -576,7 +605,6 @@
     }
     // open the readout for Earth orbits; in the far view it would cover Earth, so it stays compact
     if (fromClick && obj.kind === "orbit") { window.dispatchEvent(new CustomEvent("orbitselect")); }
-    if (fromClick && obj.kind === "l2") { window.dispatchEvent(new CustomEvent("orbitselect")); }   // clicking ARIEL opens the readout too
   }
 
   // one control: run 600x faster (the default, so a whole orbit is visible), or at real time
@@ -685,10 +713,12 @@
   fillTable();
 
   /* ---------- labels with overlap avoidance ---------- */
+  // which of the candidate sides each label settled on last frame, keyed by its text
+  var labelSide = {};
   function placeLabels(labels, obstacles, ex, ey) {
     ctx.font = FONT; ctx.textBaseline = "middle";
     var placed = obstacles.slice();
-    function fits(box, extra) {
+    function fits(box, extra, ignoreLabels) {
       if (box.l < 4 || box.r > W - 4 || box.t < 64 || box.b > H - 4) { return false; }
       // extra keep-out circles, such as the globe: test the box point nearest each centre
       for (var e = 0; extra && e < extra.length; e++) {
@@ -696,6 +726,7 @@
         var nx = Math.max(box.l, Math.min(c.x, box.r)), ny = Math.max(box.t, Math.min(c.y, box.b));
         if ((nx - c.x) * (nx - c.x) + (ny - c.y) * (ny - c.y) < c.r * c.r) { return false; }
       }
+      if (ignoreLabels) { return true; }
       for (var k = 0; k < placed.length; k++) {
         var o = placed[k];
         if (box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t) { return false; }
@@ -708,28 +739,49 @@
       dx /= dl; dy /= dl;
       var gap = l.gap || 13, w = ctx.measureText(l.text).width;
       var tries = [[dx, dy], [-dx, -dy], [dx >= 0 ? -1 : 1, 0], [0, -1], [0, 1]];
-      for (var n = 0; n < tries.length; n++) {
+      // Keep whichever side this label used last frame while it still works. Re-picking from
+      // scratch every frame made labels flip from one side of their marker to the other as the
+      // scene turned, which is what the jitter was.
+      var was = labelSide[l.text];
+      var order = [];
+      if (was !== undefined && tries[was]) { order.push(was); }
+      for (var q = 0; q < tries.length; q++) { if (q !== was) { order.push(q); } }
+
+      function boxAt(n) {
         var tx = tries[n][0], ty = tries[n][1];
         var ax = l.x + tx * gap, ay = l.y + ty * gap;
         var left = tx === 0 ? ax - w / 2 : tx > 0 ? ax : ax - w;
-        var box = { l: left - 3, r: left + w + 3, t: ay - 8, b: ay + 8 };
-        if (fits(box, l.avoid)) {
-          placed.push(box);
-          ctx.globalAlpha = l.alpha; ctx.textAlign = tx === 0 ? "center" : tx > 0 ? "left" : "right";
-          // knock the paper out behind the text so labels stay legible over the graticule
-          ctx.strokeStyle = "rgba(247,244,238,0.92)"; ctx.lineWidth = 3.5;
-          ctx.lineJoin = "round"; ctx.miterLimit = 2;
-          ctx.strokeText(l.text, ax, ay);
-          ctx.fillStyle = l.color;
-          ctx.fillText(l.text, ax, ay);
-          return;
+        return { n: n, tx: tx, ax: ax, ay: ay, box: { l: left - 3, r: left + w + 3, t: ay - 8, b: ay + 8 } };
+      }
+      var pick = null;
+      for (var i = 0; i < order.length && !pick; i++) {
+        var c = boxAt(order[i]);
+        if (fits(c.box, l.avoid)) { pick = c; }
+      }
+      // Nothing clear anywhere: keep the label rather than let it blink out, allowing it to
+      // overlap another label but still respecting the screen edges and the globe.
+      if (!pick) {
+        for (var j = 0; j < order.length && !pick; j++) {
+          var c2 = boxAt(order[j]);
+          if (fits(c2.box, l.avoid, true)) { pick = c2; }
         }
       }
+      if (!pick) { return; }
+      labelSide[l.text] = pick.n;
+      placed.push(pick.box);
+      ctx.globalAlpha = l.alpha; ctx.textAlign = pick.tx === 0 ? "center" : pick.tx > 0 ? "left" : "right";
+      // knock the paper out behind the text so labels stay legible over the graticule
+      ctx.strokeStyle = "rgba(247,244,238,0.92)"; ctx.lineWidth = 3.5;
+      ctx.lineJoin = "round"; ctx.miterLimit = 2;
+      ctx.strokeText(l.text, pick.ax, pick.ay);
+      ctx.fillStyle = l.color;
+      ctx.fillText(l.text, pick.ax, pick.ay);
     });
   }
 
   /* ---------- main loop ---------- */
   var simT = 0, last = performance.now(), frame = 0;
+  var fluxShow = 0;   // eased 0..1: is the Sun the flux arrow points at actually on screen?
 
   function draw(now) {
     // past the hero only the stars are left, and they don't need 60 fps
@@ -744,21 +796,34 @@
     var theta = gmst(jd);
     var F = l2Frame(S);
 
-    zoom += (zoomTarget - zoom) * Math.min(1, dt * 1.6);
-    if (Math.abs(zoomTarget - zoom) < 0.0005) { zoom = zoomTarget; }
-    var ze = smoothstep(zoom);
+    if (zoom !== zoomTarget) {
+      var zt = Math.min(1, (now - zoomT0) / ZOOM_MS);
+      zoom = zt >= 1 ? zoomTarget : zoomFrom + (zoomTarget - zoomFrom) * smoothstep(zt);
+    }
+    var ze = zoom;   // already eased by the tween above
 
     // camera: both views rest with the Sun just past the right edge of the screen (its glow spills in);
     // moving the mouse right turns the view toward it. An azimuth of sunAz + PI + d puts the Sun d radians
     // right of centre. Near: 0.5 rad, which also keeps Ex-Alta 3's noon-midnight orbit open rather than
     // edge-on. L2: 0.75 rad, so the Sun-Earth-L2 line is seen side-on and the Sun appears at far right.
+    if (glideAz || glideEl) {
+      dragAz += glideAz * dt;
+      dragEl = Math.max(-1.2, Math.min(1.2, dragEl + glideEl * dt));
+      var keep = Math.exp(-dt / GLIDE_TAU);
+      glideAz *= keep; glideEl *= keep;
+      if (Math.abs(glideAz) < 0.002 && Math.abs(glideEl) < 0.002) { glideAz = glideEl = 0; }
+    }
     var sunAz = Math.atan2(sun[1], sun[0]);
     var baseNear = sunAz + Math.PI + 0.5, baseFar = sunAz + Math.PI + 0.75;
     var base = baseNear + wrapPi(baseFar - baseNear) * ze;
-    if (!reduceMotion) { base += 0.08 * Math.sin(now * 0.00004); }
-    var tAz = base - pointerX * 1.0;   // mouse right looks right (toward the Sun)
-    var tEl = Math.max(0.03, Math.min(1.25, lerp(0.28, 0.32, ze) - pointerY * 0.8));
-    var ease = Math.min(1, dt * 2.5);
+    var tAz = base + dragAz;
+    var tEl = Math.max(0.03, Math.min(1.25, lerp(0.28, 0.32, ze) + dragEl));
+    // A light smoothing while dragging: enough to take the edge off pointer jitter and off the end
+    // of a gesture, far too quick to read as lag. Tracking the pointer exactly felt mechanical;
+    // the old dt*2.5 lagged visibly. The per-pixel gain is unchanged, so a steady drag still turns
+    // the view at a steady rate.
+    var ease = settled ? Math.min(1, dt * (dragging ? 13 : 2.5)) : 1;
+    settled = true;
     camAz += wrapPi(tAz - camAz) * ease;
     camEl += (tEl - camEl) * ease;
     setCamera(camAz, camEl);
@@ -830,18 +895,6 @@
       ctx.moveTo(l2p.x, l2p.y - 8); ctx.lineTo(l2p.x, l2p.y + 8); ctx.stroke();
       labels.push({ text: "Sun–Earth L2", x: l2p.x, y: l2p.y, alpha: farA * 0.9, color: INK, rank: 3, gap: 13 });
 
-      // the distance to L2, dimensioned clear of the axis
-      var dl = Math.hypot(l2p.x - earth.x, l2p.y - earth.y);
-      if (dl > 90 && W > 600) {
-        var ux = (l2p.x - earth.x) / dl, uy = (l2p.y - earth.y) / dl, off = Math.min(58, sceneR * 0.3);
-        var px = -uy * off, py = ux * off;
-        ctx.globalAlpha = farA * 0.4; ctx.strokeStyle = INK; ctx.lineWidth = 0.8;   // extension lines
-        ctx.beginPath();
-        ctx.moveTo(earth.x, earth.y); ctx.lineTo(earth.x + px, earth.y + py);
-        ctx.moveTo(l2p.x, l2p.y); ctx.lineTo(l2p.x + px, l2p.y + py); ctx.stroke();
-        dimension(earth.x + px, earth.y + py, l2p.x + px, l2p.y + py, millions(F.dist), farA * 0.75);
-      }
-
       // the Moon, outlined rather than filled
       var moon = moonAt(jd), mpp = project(moon), mr = Math.max(MOON_R * scale, 3);
       ctx.globalAlpha = farA; ctx.fillStyle = PAPER;
@@ -876,7 +929,7 @@
         var p3 = stateAt(s, simT), p = project(p3);
         if (p.depth < 0 && Math.hypot(p.x - earth.x, p.y - earth.y) < rpx) { return; }
         var dark = inShadow(p3, sun), isSel = s === selected, isHov = s === hovered;
-        marker(p.x, p.y, dark ? COLD : HOT, nearA * (p.depth < 0 ? 0.6 : 1));
+        marker(p.x, p.y, dark ? COLD : HOT, nearA);
         if (isSel) {
           var ahead = project(stateAt(s, simT + s.T / 400));
           var vx = ahead.x - p.x, vy = ahead.y - p.y, vl = Math.hypot(vx, vy);
@@ -898,7 +951,13 @@
       // Drawn in screen space along the Sun's on-screen direction; fades out when the Sun is nearly
       // straight behind Earth or behind the camera, where that direction can't be shown.
       var fx = dot(sun, R), fy = -dot(sun, U), fl = Math.hypot(fx, fy);
-      var fluxA = nearA * Math.max(0, Math.min(1, (fl - 0.12) / 0.18));
+      // Only draw the arrow while the Sun it points at is actually on screen and not hidden behind
+      // Earth. Pointing out of an empty edge, or out of the globe the Sun sits behind, was the
+      // overlap that read as clutter. Eased so it fades rather than blinks.
+      var sunOnScreen = lastSun && !sunHidden &&
+        lastSun.x > -30 && lastSun.x < W + 30 && lastSun.y > -30 && lastSun.y < H + 30;
+      fluxShow += ((sunOnScreen ? 1 : 0) - fluxShow) * Math.min(1, dt * 4);
+      var fluxA = nearA * fluxShow * Math.max(0, Math.min(1, (fl - 0.12) / 0.18));
       if (fluxA > 0.02) {
         fx /= fl; fy /= fl;
         var tip = rpx * 1.07 + 4, tail = rpx * 1.07 + Math.max(46, rpx * 0.42);
@@ -916,8 +975,10 @@
         });
         ctx.lineCap = "butt";
         var fluxText = Math.round(solarFlux(S.km)).toLocaleString("en-CA") + " W/m²";
-        labels.push({ text: W < 600 ? fluxText : "Solar flux " + fluxText, x: sx0, y: sy0,
-                      alpha: fluxA, color: HOT, rank: 5, gap: 8, avoid: [{ x: earth.x, y: earth.y, r: rpx * 1.06 }] });
+        // sit the reading beyond the tail of the arrow, clear of the three rays it labels
+        labels.push({ text: W < 600 ? fluxText : "Solar flux " + fluxText,
+                      x: sx0 + fx * 10, y: sy0 + fy * 10,
+                      alpha: fluxA, color: HOT, rank: 5, gap: 16, avoid: [{ x: earth.x, y: earth.y, r: rpx * 1.06 }] });
       }
 
       // pointer toward L2, which is far off this scale, roughly behind or in front of Earth from this angle
@@ -972,6 +1033,7 @@
     solarFlux: function () { return solarFlux(sunAt(jd0 + simT / 86400).km); },
     view: function () { return view; },
     sunOnScreen: function () { return lastSun && lastSun.x > 0 && lastSun.x < W && lastSun.y > 0 && lastSun.y < H ? { x: Math.round(lastSun.x), y: Math.round(lastSun.y) } : null; },
-    targets: function () { return targets.map(function (t) { return { x: t.x, y: t.y, id: (t.obj || t).id }; }); }
+    targets: function () { return targets.map(function (t) { return { x: t.x, y: t.y, id: (t.obj || t).id }; }); },
+    camera: function () { return { az: camAz, el: camEl, dragging: dragging }; }
   };
 })();

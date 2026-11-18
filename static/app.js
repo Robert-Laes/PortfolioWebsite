@@ -23,8 +23,8 @@
 
   /* ---------- highlight the section in view ----------
      A section is "current" once its top passes a reading line just under the bar.
-     On wide screens the skill map sits beside the projects inside Work, so Skills lights up
-     only when you choose it from the menu, and stays lit until you scroll out of Work.
+     The full skill list is a dropdown inside Work, so Skills lights up only when you choose it
+     from the menu, and stays lit until you scroll out of Work.
      At the very bottom of the page the last link (Contact) lights up, since it can't reach the line. */
   var spy = [], chosen = null, settling = false, settleTimer = null;
   // after a menu click the page smooth-scrolls past other sections; hold the chosen link until it comes to rest
@@ -43,23 +43,52 @@
     var r = el.getBoundingClientRect(), navH = document.querySelector(".nav").getBoundingClientRect().bottom;
     return r.bottom > navH && r.top < window.innerHeight;
   }
-  function skillsBeside() { var m = $("skills"), w = $("work"); return m && w && window.innerWidth > 1100; }
+  // the full skill list is a dropdown inside Work, so it never reaches the reading line on its own
+  function skillsNested() { return !!$("skills"); }
 
-  // Wide screens: projects and the skill map share one card, so Work and Skills land on the same spot,
-  // with the whole card in view; Skills then makes the list glow briefly so the eye finds it.
-  // Returns true when it handled the jump (phones keep the normal anchor scroll).
+  // A brief glow on whatever a menu link points at. Contact sits inside About and About is the last
+  // section, so jumping between them often moves the page barely or not at all; without this the
+  // click looks like it did nothing.
+  // Would this jump actually move the page? Work it out from where the target would land, clamped
+  // to the bottom of the document, rather than by watching scrollY after the fact: the smooth
+  // scroll is still in flight for a while and reading it mid-flight gives the wrong answer.
+  function barelyMoves(id) {
+    var el = $(id);
+    if (!el) { return false; }
+    var doc = document.documentElement;
+    var pad = parseFloat(getComputedStyle(doc).scrollPaddingTop) || 0;
+    var margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    var want = el.getBoundingClientRect().top + window.scrollY - pad - margin;
+    var max = Math.max(0, doc.scrollHeight - window.innerHeight);
+    return Math.abs(Math.min(Math.max(want, 0), max) - window.scrollY) < 120;
+  }
+
+  function flashTarget(id) {
+    var el = $(id);
+    if (!el || reduceMotion) { return; }
+    var box = el.closest(".section") || el;   // every menu target is a section of its own now
+    box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+    clearTimeout(box._flash);
+    box._flash = setTimeout(function () { box.classList.remove("flash"); }, 1600);
+  }
+
+  // The Skills link points at the dropdown that closes the Work card: open it, scroll it clear of
+  // the bar, and flash it so the eye lands on what just appeared.
+  // Returns true when it handled the jump (otherwise the normal anchor scroll runs).
   function jumpToCard(id) {
-    if ((id !== "work" && id !== "skills") || !skillsBeside()) { return false; }
-    var card = $("curtain"), navH = document.querySelector(".nav").getBoundingClientRect().bottom;
-    var room = window.innerHeight - navH, h = card.getBoundingClientRect().height;
-    var gap = Math.max(4, Math.min(20, (room - h) / 2));       // centre the card in the space below the bar
-    var y = card.getBoundingClientRect().top + window.scrollY - navH - gap;
-    window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
+    if (id !== "skills") { return false; }
+    var sk = $("skills");
+    if (!sk) { return false; }
+    sk.open = true;
+    var navH = document.querySelector(".nav").getBoundingClientRect().bottom;
+    requestAnimationFrame(function () {
+      var r = sk.getBoundingClientRect();
+      var y = r.top + window.scrollY - navH - 16;
+      // once open the list may be taller than the window; show its top, not its middle
+      window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? "auto" : "smooth" });
+      sk.classList.remove("flash"); void sk.offsetWidth; sk.classList.add("flash");
+    });
     if (history.replaceState) { history.replaceState(null, "", "#" + id); }
-    if (id === "skills") {
-      var sk = $("skills");
-      if (sk) { sk.classList.remove("flash"); void sk.offsetWidth; sk.classList.add("flash"); }
-    }
     return true;
   }
   function currentSection() {
@@ -75,7 +104,7 @@
     }
     var cur = null;
     spy.forEach(function (t) {
-      if (t.id === "skills" && skillsBeside()) { return; }      // skills share Work's row on wide screens
+      if (t.id === "skills" && skillsNested()) { return; }      // the skills dropdown lives inside Work
       if (t.el.getBoundingClientRect().top <= line) { cur = t.id; }
     });
     return cur;
@@ -83,9 +112,9 @@
   function paintSpy() {
     var cur = currentSection();
     if (settling && chosen) { cur = chosen; }
-    // Two links point inside a section they share: Skills at the list inside Work, Contact at the band
-    // inside About. Neither can reach the reading line, so once chosen they stay lit while on screen.
-    else if (chosen === "skills" && skillsBeside() && cur === "work") { cur = "skills"; }
+    // Skills points at the dropdown inside Work, which can't reach the reading line, so once chosen
+    // it stays lit while Work is on screen. Contact is short enough to need the same help.
+    else if (chosen === "skills" && skillsNested() && cur === "work") { cur = "skills"; }
     else if (chosen === "contact" && onScreen($("contact"))) { cur = "contact"; }
     else if (chosen && cur !== chosen) { chosen = null; }
     spy.forEach(function (t) {
@@ -98,7 +127,11 @@
     navLinks.addEventListener("click", function (e) {
       var a = e.target.closest("a"); if (!a) { return; }
       var h = a.getAttribute("href");
-      if (h.charAt(0) === "#") { chosen = h.slice(1); startSettling(); if (jumpToCard(chosen)) { e.preventDefault(); } }
+      if (h.charAt(0) === "#") {
+        chosen = h.slice(1); startSettling();
+        if (jumpToCard(chosen)) { e.preventDefault(); }
+        else if (barelyMoves(chosen)) { flashTarget(chosen); }
+      }
       closeMenu();
       requestAnimationFrame(paintSpy);
     });
@@ -110,6 +143,47 @@
     }, { passive: true });
     window.addEventListener("resize", paintSpy);
     paintSpy();
+  }
+
+  /* ---------- copy an address ---------- */
+  // Clipboard access needs a secure context, so fall back to selecting the text in a hidden field
+  // and letting the browser's own copy command run. Either way the button confirms it worked.
+  var toast = $("toast"), toastTimers = [];
+  function showToast(text, code) {
+    if (!toast) { return; }
+    toastTimers.forEach(clearTimeout); toastTimers = [];
+    toast.textContent = text;
+    if (code) { var c = document.createElement("code"); c.textContent = code; toast.appendChild(c); }
+    toast.hidden = false;
+    // one frame with the element laid out but still transparent, so the entry transition runs
+    requestAnimationFrame(function () { toast.classList.add("show"); });
+    toastTimers.push(setTimeout(function () { toast.classList.remove("show"); }, 2200));
+    toastTimers.push(setTimeout(function () { toast.hidden = true; }, 2500));
+  }
+  function flash(btn, text, code) {
+    showToast(text, code);
+    btn.classList.add("done");
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () { btn.classList.remove("done"); }, 1400);
+  }
+  document.querySelectorAll(".copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy");
+      var done = function () { flash(btn, "Copied", text); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text, btn, done); });
+      } else { fallback(text, btn, done); }
+    });
+  });
+  function fallback(text, btn, done) {
+    var f = document.createElement("textarea");
+    f.value = text; f.setAttribute("readonly", "");
+    f.style.cssText = "position:fixed;top:-100px;opacity:0";
+    document.body.appendChild(f); f.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    f.remove();
+    if (ok) { done(); } else { flash(btn, "Press Ctrl+C to copy", text); }
   }
 
   /* ---------- orbit readout ---------- */
@@ -264,17 +338,24 @@
 
   function panelFor(slug) { return document.getElementById("p-" + slug); }
 
-  // fade the bottom of a project's text only while more of it is hidden below
-  // "more below" fade. Reading scrollHeight forces a layout, so measure once per panel (on open, resize
-  // and after fonts load) and compare only scrollTop while scrolling.
-  function measureMore(info) { info._max = info.scrollHeight - info.clientHeight; }
-  function markMore(info) {
-    if (info._max === undefined) { measureMore(info); }
-    var host = info.closest(".panel-inner") || info;     // the fade lives on the panel, not the scrolling box
-    host.classList.toggle("more", info._max - info.scrollTop > 8);
-  }
-  function markOpen() {
-    var info = curtain && curtain.querySelector(".panel.open .info"); if (info) { measureMore(info); markMore(info); }
+  // The panels are stacked on top of each other, so the stage needs a height of its own. Giving it
+  // the tallest panel's natural height means no project needs an inner scrollbar: a wheel over the
+  // card scrolls the page like everywhere else, instead of being swallowed until the text bottoms
+  // out. The height is fixed for every project, so switching never makes the page jump.
+  function sizeStage() {
+    var stage = curtain && curtain.querySelector(".stage");
+    if (!stage || window.innerWidth <= 900) { if (stage) { stage.style.height = ""; } return; }
+    stage.style.height = "auto";
+    var tallest = 0;
+    curtain.querySelectorAll(".panel").forEach(function (panel) {
+      var hidden = panel.hidden;
+      if (hidden) { panel.hidden = false; panel.style.visibility = "hidden"; }
+      panel.style.position = "static";
+      tallest = Math.max(tallest, panel.firstElementChild.offsetHeight);
+      panel.style.position = "";
+      if (hidden) { panel.hidden = true; panel.style.visibility = ""; }
+    });
+    stage.style.height = Math.ceil(tallest) + "px";
   }
 
   // keep the chosen tab in view without scrolling the whole page
@@ -307,7 +388,6 @@
         void panel.offsetWidth; // restart the animation
         panel.classList.add("reveal");
       }
-      var info = panel.querySelector(".info"); if (info) { info.scrollTop = 0; measureMore(info); markMore(info); }
     });
     centerTab(tabs[to], animate);
     openSlug = slug;
@@ -346,20 +426,17 @@
       if (e.key === "ArrowRight") { g.step(1); }
       if (e.key === "ArrowLeft") { g.step(-1); }
     });
-    curtain.querySelectorAll(".info").forEach(function (info) {
-      var queued = false;
-      info.addEventListener("scroll", function () {
-        if (queued) { return; }
-        queued = true;
-        requestAnimationFrame(function () { queued = false; markMore(info); });
-      }, { passive: true });
+    var sizeTimer = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(sizeTimer); sizeTimer = setTimeout(sizeStage, 120);
     });
-    window.addEventListener("resize", markOpen);
 
     var hash = location.hash.replace("#", "").replace(/^p-/, "");
     var start = slugs.indexOf(hash) > -1 ? hash : slugs[0];
     openSlat(start, false);
-    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(markOpen); }
+    sizeStage();
+    // the measurement depends on the real faces, not the fallback metrics
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(sizeStage); }
     if (start !== slugs[0]) { setTimeout(function () { curtain.scrollIntoView({ block: "center" }); }, 50); }
   }
 
