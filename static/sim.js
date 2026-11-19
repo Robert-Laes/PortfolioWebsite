@@ -206,6 +206,8 @@
   var settled = false;   // false until the first frame has placed the camera at its resting angle
   // how far the viewer has turned the scene from its resting angle, in radians
   var dragAz = 0, dragEl = 0;
+  // Reset view: while true, dragAz/dragEl decay back to zero (the angle the page opens at)
+  var resetting = false, RESET_TAU = 0.16;
   var R = [1, 0, 0], U = [0, 0, 1], D = [0, -1, 0];
 
   function setCamera(az, el) {
@@ -424,10 +426,9 @@
   function strokeOrbit(paths, front, isSel, isHov, alpha) {
     ctx.lineWidth = isSel ? 1.7 : isHov ? 1.4 : 1.2;
     ctx.globalAlpha = alpha * (isSel ? 0.95 : isHov ? 0.9 : 0.8);
-    ctx.setLineDash(front ? [] : [5, 5]);   // the half behind Earth is a hidden line
+    // solid all the way round: the half behind Earth is simply hidden by the globe's disc
     ctx.strokeStyle = HOT; ctx.stroke(front ? paths.frontSun : paths.backSun);
     ctx.strokeStyle = COLD; ctx.stroke(front ? paths.frontShade : paths.backShade);
-    ctx.setLineDash([]);
   }
 
   function marker(x, y, color, alpha) {
@@ -497,10 +498,15 @@
         if (window.getSelection) { var sel = window.getSelection(); if (sel.removeAllRanges) { sel.removeAllRanges(); } }
       }
       if (e.cancelable) { e.preventDefault(); }
-      var stepAz = -dx / W * 3.0;                                   // drag right, the scene turns right
-      var stepEl = -dy / H * 1.6;                                   // drag down, the view drops
+      // the same gain both ways (3.0 rad per screen width), and no limit on either: the scene can be
+      // turned all the way round and over the poles. Upside down, left and right swap places on screen,
+      // so the horizontal step flips to keep the scene following the pointer.
+      var flip = Math.cos(camEl) < 0 ? -1 : 1;
+      var stepAz = -dx / W * 3.0 * flip;                            // drag right, the scene turns right
+      var stepEl = -dy / W * 3.0;                                   // drag down, the view drops
+      resetting = false;
       dragAz += stepAz;
-      dragEl = Math.max(-1.2, Math.min(1.2, dragEl + stepEl));
+      dragEl = wrapPi(dragEl + stepEl);
       var tNow = e.timeStamp || performance.now();
       var gap = Math.min(0.25, Math.max(0.008, (tNow - (lastMoveT || tNow)) / 1000));
       lastMoveT = tNow;
@@ -532,7 +538,11 @@
     if (!hovered || (e.target.closest && e.target.closest(BLOCKING))) { return; }
     if (hovered.id === "l2link") { select(ariel, false); }     // to L2: a view change, not a read
     else if (hovered.id === "earth") { select(lastNear, false); }   // back to Earth: likewise
-    else { select(hovered, true); }   // hovered is already the spacecraft (pickHover unwraps target.obj)
+    else {   // hovered is already the spacecraft (pickHover unwraps target.obj)
+      select(hovered, true);
+      // select() opens the readout for Earth orbits; clicking ARIEL itself should open its details too
+      if (hovered.kind === "l2") { window.dispatchEvent(new CustomEvent("orbitselect")); }
+    }
   });
 
   function pickHover() {
@@ -607,6 +617,18 @@
     b.setAttribute("aria-pressed", live ? "true" : "false");
   }
 
+  // "Reset view": fades in once the scene has been turned, and glides back to the angle the page opens at
+  var resetBtn = $("hudReset"), resetShown = false;
+  // the button and the card grow together: "turned" on the card makes room for it, so there is no empty slot when it is hidden
+  function showReset(on) {
+    resetShown = on;
+    if (resetBtn) { resetBtn.classList.toggle("on", on); }
+    if (hud) { hud.classList.toggle("turned", on); }
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () { glideAz = glideEl = 0; resetting = true; showReset(false); });
+  }
+
   if (hud) {
     $("hudPrev").addEventListener("click", function () { select(tracked[(tracked.indexOf(selected) + tracked.length - 1) % tracked.length]); });
     $("hudNext").addEventListener("click", function () { select(tracked[(tracked.indexOf(selected) + 1) % tracked.length]); });
@@ -649,7 +671,7 @@
       setText("hDist", millions(dE));
       setText("hL2", km(dL));
       setText("hSSE", (ang / DEG).toFixed(1) + "°");
-      setText("hudMini", millions(dE) + " from Earth · " + (live ? "live" : warp + "× speed"));
+      setText("hudMini", millions(dE) + " · " + (live ? "live" : warp + "× speed"));   // "from Earth" is spelled out in the open card; here it would not fit on one line
       return;
     }
     var s = selected, el = elementsAt(s, t), p = stateAt(s, t);
@@ -762,16 +784,25 @@
     // edge-on. L2: 0.75 rad, so the Sun-Earth-L2 line is seen side-on and the Sun appears at far right.
     if (glideAz || glideEl) {
       dragAz += glideAz * dt;
-      dragEl = Math.max(-1.2, Math.min(1.2, dragEl + glideEl * dt));
+      dragEl = wrapPi(dragEl + glideEl * dt);
       var keep = Math.exp(-dt / GLIDE_TAU);
       glideAz *= keep; glideEl *= keep;
       if (Math.abs(glideAz) < 0.002 && Math.abs(glideEl) < 0.002) { glideAz = glideEl = 0; }
     }
+    if (resetting) {
+      dragAz = wrapPi(dragAz); dragEl = wrapPi(dragEl);        // turn the short way home
+      if (reduceMotion) { dragAz = dragEl = 0; }
+      var home = Math.exp(-dt / RESET_TAU);
+      dragAz *= home; dragEl *= home;
+      if (Math.abs(dragAz) < 0.002 && Math.abs(dragEl) < 0.002) { dragAz = dragEl = 0; resetting = false; }
+    }
+    var turned = !resetting && (Math.abs(wrapPi(dragAz)) > 0.03 || Math.abs(wrapPi(dragEl)) > 0.03);
+    if (turned !== resetShown) { showReset(turned); }
     var sunAz = Math.atan2(sun[1], sun[0]);
     var baseNear = sunAz + Math.PI + 0.5, baseFar = sunAz + Math.PI + 0.75;
     var base = baseNear + wrapPi(baseFar - baseNear) * ze;
     var tAz = base + dragAz;
-    var tEl = Math.max(0.03, Math.min(1.25, lerp(0.28, 0.32, ze) + dragEl));
+    var tEl = wrapPi(lerp(0.28, 0.32, ze) + dragEl);
     // A light smoothing while dragging: enough to take the edge off pointer jitter and off the end
     // of a gesture, far too quick to read as lag. Tracking the pointer exactly felt mechanical;
     // the old dt*2.5 lagged visibly. The per-pixel gain is unchanged, so a steady drag still turns
@@ -779,7 +810,7 @@
     var ease = settled ? Math.min(1, dt * (dragging ? 13 : 2.5)) : 1;
     settled = true;
     camAz += wrapPi(tAz - camAz) * ease;
-    camEl += (tEl - camEl) * ease;
+    camEl = wrapPi(camEl + wrapPi(tEl - camEl) * ease);
     setCamera(camAz, camEl);
     layout(ze, F);
 
@@ -962,10 +993,19 @@
     if (dim > 0.9 && W > 900 && ze > 0.5) {
       var barKm = ze > 0.5 ? 500000 : 5000, blen = barKm * scale;
       var bx = cx - blen / 2, by = Math.min(H - 24, cy + sceneR * 1.02);
+      // keep the bar and its label clear of the readout card: if they share a row with it, slide left of its edge
+      var barLabel = barKm.toLocaleString("en-CA") + " km, true scale";
+      ctx.font = FONT;
+      var barExt = Math.max(blen, ctx.measureText(barLabel).width);
+      var hr = hud ? hud.getBoundingClientRect() : null;
+      if (hr && hr.width && hr.top < by + 6 && hr.bottom > by - 24) {
+        var barRight = bx + blen / 2 + barExt / 2, limit = hr.left - 16;
+        if (barRight > limit) { bx -= barRight - limit; }
+      }
       ctx.globalAlpha = dim * 0.8; ctx.strokeStyle = INK; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by); ctx.lineTo(bx + blen, by); ctx.lineTo(bx + blen, by - 4); ctx.stroke();
       ctx.fillStyle = INK; ctx.font = FONT; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.fillText(barKm.toLocaleString("en-CA") + " km, true scale", bx + blen / 2, by - 7);
+      ctx.fillText(barLabel, bx + blen / 2, by - 7);
     }
     ctx.globalAlpha = 1;
 
@@ -988,6 +1028,6 @@
     view: function () { return view; },
     sunOnScreen: function () { return lastSun && lastSun.x > 0 && lastSun.x < W && lastSun.y > 0 && lastSun.y < H ? { x: Math.round(lastSun.x), y: Math.round(lastSun.y) } : null; },
     targets: function () { return targets.map(function (t) { return { x: t.x, y: t.y, id: (t.obj || t).id }; }); },
-    camera: function () { return { az: camAz, el: camEl, dragging: dragging }; }
+    camera: function () { return { az: camAz, el: camEl, dragging: dragging, dragAz: dragAz, dragEl: dragEl, resetShown: resetShown }; }
   };
 })();

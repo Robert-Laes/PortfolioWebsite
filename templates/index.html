@@ -58,9 +58,8 @@
           <button class="strip-btn prev" type="button" aria-label="Previous project">‹</button>
           <div class="tabs" role="tablist" aria-label="Projects">
             {% for p in projects %}
-            {% set cover = img(p.slug ~ "-1") %}
-            <button class="tab{{ ' open' if loop.first }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}"{% if cover %} style="background-image: linear-gradient(rgba(247,244,238,0.9), rgba(247,244,238,0.96)), url('{{ cover }}')"{% endif %}>
-              <span class="tab-cat">{{ p.cat }}</span>
+                        <button class="tab{{ ' open' if loop.first }}{{ ' nda' if p.nda }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}">
+              <span class="tab-cat">{{ p.cat }}{% if p.nda %}<svg class="tab-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg><span class="sr-only">, under NDA</span>{% endif %}</span>
               <span class="tab-title">{{ p.short }}</span>
             </button>
             {% endfor %}

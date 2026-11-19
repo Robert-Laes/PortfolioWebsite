@@ -4,7 +4,7 @@ Name each file after the slot it fills, then add .jpg, .jpeg, .png or .webp:
 
   portrait.jpg                   portrait in the About section
 
-  <project-slug>-1.jpg           first picture, also used behind the project's tab
+  <project-slug>-1.jpg           first picture in the project's slider
   <project-slug>-2.jpg           second picture in the project's slider
   <project-slug>-3.jpg           and so on, one per caption in content.py
 

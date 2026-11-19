@@ -7,6 +7,8 @@
         <b id="hudName"></b>
       </div>
       <button class="hud-arrow" id="hudNext" type="button" aria-label="Track next spacecraft">›</button>
+      {# appears once the view has been turned; icon only, the words are its tooltip and accessible name #}
+      <button class="hud-reset" id="hudReset" type="button" aria-label="{{ text.readout.reset_label }}" title="{{ text.readout.reset }}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.6h4.6"/></svg></button>
       <button class="hud-toggle" id="hudToggle" type="button" aria-expanded="true" aria-controls="hudBody" data-hide="{{ text.readout.hide }}" data-show="{{ text.readout.show }}">{{ text.readout.hide }}</button>
     </div>
     <p class="hud-mini" id="hudMini"></p>

@@ -4,7 +4,6 @@ They exist so you can see how the photo features look and behave:
   - the  <  >  arrows and the "1 / 3" counter
   - hovering a photo to enlarge the band
   - clicking a photo to open it full screen
-  - the photo showing faintly behind the project's tab in the strip
 
 Slot 1 is steel blue, slot 2 is kapton brown, slot 3 is teal, so it is obvious
 which photo you are looking at while you cycle through them.

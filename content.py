@@ -540,6 +540,8 @@ TEXT = {
         "view_near": "Earth",
         "view_far": "L2",
         "speed_label": "Time",
+        "reset": "Reset view",   # appears beside the readout once the view has been turned
+        "reset_label": "Reset the view to how the page opened",
         "fast": "600× faster",
         "live": "Live, real time",
     },
