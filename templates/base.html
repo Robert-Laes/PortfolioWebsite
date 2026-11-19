@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Robert Laes, mechanical engineering portfolio{% endblock %}</title>
-  <meta name="description" content="Robert Laes, mechanical engineering student at the University of Alberta working on spacecraft thermal control and cryogenic test hardware.">
+  <title>{% block title %}{{ text.page_title }}{% endblock %}</title>
+  <meta name="description" content="{{ text.meta_description }}">
   <meta name="theme-color" content="#f7f4ee">
   {# Link previews on LinkedIn, Slack, iMessage and so on #}
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Robert Laes, spacecraft thermal and test hardware">
-  <meta property="og:description" content="Mechanical engineering student at the University of Alberta. Thermal team lead on AlbertaSat's Ex-Alta 3 CubeSat, cryogenic test hardware for ESA's ARIEL.">
+  <meta property="og:title" content="{{ text.share_title }}">
+  <meta property="og:description" content="{{ text.share_description }}">
   <meta property="og:url" content="{{ request.url }}">
   <meta property="og:image" content="{{ request.url_root }}static/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main">{{ text.skip_link }}</a>
   {% block body %}{% endblock %}
 </body>
 </html>

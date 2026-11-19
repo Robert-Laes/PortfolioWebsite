@@ -173,7 +173,12 @@ def check_report():
 
 @app.context_processor
 def inject_helpers():
-    return {"img": image_url, "resume_url": resume_url(), "year": datetime.now().year}
+    return {
+        "img": image_url,
+        "resume_url": resume_url(),
+        "year": datetime.now().year,
+        "text": content.TEXT,   # every heading and line of copy, from content.py
+    }
 
 
 @app.route("/")
@@ -191,12 +196,6 @@ def index():
         education=content.EDUCATION,
         languages=content.LANGUAGES,
     )
-
-
-@app.route("/orbits")
-def orbits():
-    """How the background simulation works: the live numbers and the equations behind them."""
-    return render_template("orbits.html", site=content.SITE, links=getattr(content, "LINKS", {}))
 
 
 @app.errorhandler(404)

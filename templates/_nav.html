@@ -1,17 +1,16 @@
 {# Site menu, shared by every page. Set home=True on the one-page portfolio. #}
 <header class="nav" id="nav">
   <div class="nav-inner">
-    <a class="brand" href="{{ '#top' if home else '/' }}">Robert Laes</a>
+    <a class="brand" href="{{ '#top' if home else '/' }}">{{ site.name }}</a>
     <nav class="links" id="links" aria-label="Sections">
-      <a href="{{ '' if home else '/' }}#work">Work</a>
-      <a href="{{ '' if home else '/' }}#skills">Skills</a>
-      <a href="{{ '' if home else '/' }}#education">Education</a>
-      <a href="{{ '' if home else '/' }}#about">About</a>
-      <a href="{{ '' if home else '/' }}#contact">Contact</a>
-      <a href="/orbits"{% if not home %} class="active" aria-current="page"{% endif %}>The orbits</a>
+      <a href="{{ '' if home else '/' }}#work">{{ text.nav.work }}</a>
+      <a href="{{ '' if home else '/' }}#skills">{{ text.nav.skills }}</a>
+      <a href="{{ '' if home else '/' }}#education">{{ text.nav.education }}</a>
+      <a href="{{ '' if home else '/' }}#about">{{ text.nav.about }}</a>
+      <a href="{{ '' if home else '/' }}#contact">{{ text.nav.contact }}</a>
       {# Only appears once static/resume.pdf is in place. Opens in a new tab rather than downloading,
          so a reader can glance at it without leaving the site. #}
-      {% if resume_url %}<a class="nav-resume" href="{{ resume_url }}" target="_blank" rel="noopener">Resume <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>{% endif %}
+      {% if resume_url %}<a class="nav-resume" href="{{ resume_url }}" target="_blank" rel="noopener">{{ text.nav.resume }} <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>{% endif %}
     </nav>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>

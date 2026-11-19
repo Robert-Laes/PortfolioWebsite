@@ -336,11 +336,10 @@ PROJECTS = [
         "bullets": [
             "The background propagates orbits with Kepler's equation and J2 drift, lit by the real Sun and turning with the real Earth.",
             "It shows two spacecraft I've worked on: Ex-Alta 3 in its planned orbit, and ARIEL on a halo orbit around Sun–Earth L2 past the Moon.",
-            "I colour the orbit by its thermal environment: gold in sunlight, blue in Earth's shadow.",
-            Markup('A separate <a href="/orbits">orbits page</a> shows the live numbers and every equation behind them.'),
+            "I colour the orbit by its thermal environment: rust in sunlight, blue in Earth's shadow.",
         ],
         "links": [("View the source on GitHub", SITE["repo"])],
-        "captions": ["Site overview", "Orbit view", "Skill map"],
+        "captions": ["Site overview", "Orbit view", "Project panel"],
     },
     {
         "slug": "compaction-testing",
@@ -446,3 +445,114 @@ LANGUAGES = [
     ("French", "learning, aiming for B1"),
 ]
 
+
+
+# ---------------------------------------------------------------------------
+# Every piece of wording on the site that is not a project, skill or award.
+# Headings, intro lines, button labels and the 404 page live here, so one file
+# holds all the text. Edit a string, reload, done.
+# ---------------------------------------------------------------------------
+TEXT = {
+    # Shown in the browser tab, to search engines, and on link previews
+    # (LinkedIn, Slack, iMessage)
+    "page_title": "Robert Laes, mechanical engineering portfolio",
+    "meta_description": "Robert Laes, mechanical engineering student at the University of Alberta working on spacecraft thermal control and cryogenic test hardware.",
+    "share_title": "Robert Laes, spacecraft thermal and test hardware",
+    "share_description": "Mechanical engineering student at the University of Alberta. Thermal team lead on AlbertaSat's Ex-Alta 3 CubeSat, cryogenic test hardware for ESA's ARIEL.",
+    "skip_link": "Skip to content",
+
+    "nav": {
+        "work": "Work",
+        "skills": "Skills",
+        "education": "Education",
+        "about": "About",
+        "contact": "Contact",
+        "resume": "Resume",
+    },
+
+    "hero": {
+        "cta_work": "See my work",
+        "cta_contact": "Get in touch",
+        # The note under the buttons explaining the background simulation
+        "hint": "Behind this page: a live orbit simulation of two spacecraft I've worked on, lit by the real Sun and running 600× faster than real life.",
+        "hint_mouse": "Drag it to turn the view, click a spacecraft, or",
+        "hint_touch": "Swipe sideways to turn the view, tap a spacecraft, or",
+        "hint_zoom": "zoom out to ARIEL at L2",
+    },
+
+    "work": {
+        "heading": "Selected work",
+        "sub": "Pick a project from the strip, or step through them with the arrows. Each project lists the skills it used; the full set is under the panel.",
+        "skills_used": "Skills used",
+        "all_skills": "All skills",
+        # Shown where the photos would be on a project marked nda=True
+        "nda_note": "Photos withheld under NDA",
+        "pictures_label": "Pictures",
+        "pictures_todo": "To come",
+        "pictures_nda": "Withheld under NDA",
+        "title_label": "Title",
+        "org_label": "Org",
+        "type_label": "Type",
+    },
+
+    "education": {
+        "heading": "Education",
+        "gpa_label": "Grade point average",
+        "coursework": "Coursework",
+        "awards": "Awards",
+        "certifications": "Certifications",
+    },
+
+    "about": {
+        "heading": "About me",
+        "languages": "Languages",
+        "portrait_alt": "Portrait of Robert Laes",
+    },
+
+    "contact": {
+        "heading": "Get in touch",
+        "sub": "Happy to talk spacecraft thermal work, cryogenic test hardware, or a summer 2027 role. Either address reaches me.",
+        "email_label": "Email",
+        "socials_label": "Socials",
+        "copy_hint": "Copy address",
+    },
+
+    # The readout panel that floats over the simulation
+    "readout": {
+        "tracking": "Tracking",
+        "hide": "Hide",
+        "show": "Details",   # the button when the readout is collapsed
+        "altitude": "Altitude",
+        "speed": "Speed",
+        "period": "Period",
+        "inclination": "Inclination",
+        "now": "Now",
+        "in_shadow": "In shadow",
+        "launch": "Launch",
+        "rocket": "Rocket",
+        "ex3_launch": "2027, planned",
+        "ex3_rocket": "Falcon 9",
+        "from_earth": "From Earth",
+        "from_l2": "From L2",
+        "sun_craft_earth": "Sun–craft–Earth",
+        "ariel_launch": "2031, planned",
+        "view": "View",
+        "view_near": "Earth",
+        "view_far": "L2",
+        "speed_label": "Time",
+        "fast": "600× faster",
+        "live": "Live, real time",
+    },
+
+    "footer": {
+        "source_link": "Source on GitHub",
+    },
+
+    "not_found": {
+        "title": "Page not found",
+        "heading": "Lost signal",
+        "body": "There's nothing at this address. The portfolio is one page, and it's still in orbit.",
+        "back": "Go to the portfolio",
+    },
+
+}

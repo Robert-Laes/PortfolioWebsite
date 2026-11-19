@@ -32,12 +32,12 @@
       <p class="lead">{{ site.intro }}</p>
       <p class="open-to">{{ site.open_to }}</p>
       <div class="cta">
-        <a class="btn" href="#work">See my work</a>
-        <a class="btn" href="#contact">Get in touch</a>
+        <a class="btn" href="#work">{{ text.hero.cta_work }}</a>
+        <a class="btn" href="#contact">{{ text.hero.cta_contact }}</a>
       </div>
       <p class="hint">
-        Behind this page: a live orbit simulation of two spacecraft I've worked on, lit by the real Sun and running 600× faster than real life.
-        <span class="if-mouse">Drag it to turn the view, click a spacecraft, or</span><span class="if-touch">Swipe sideways to turn the view, tap a spacecraft, or</span> <button class="linkish" type="button" data-zoom="far">zoom out to ARIEL at L2</button>.
+        {{ text.hero.hint }}
+        <span class="if-mouse">{{ text.hero.hint_mouse }}</span><span class="if-touch">{{ text.hero.hint_touch }}</span> <button class="linkish" type="button" data-zoom="far">{{ text.hero.hint_zoom }}</button>.
       </p>
     </div>
     <div class="hero-space" aria-hidden="true"></div>
@@ -49,8 +49,8 @@
     <!-- Work: a strip of project tabs over one wide panel -->
     <section class="section" id="work">
       <header class="sec-head">
-        <h2>Selected work</h2>
-        <p class="sec-sub">Pick a project from the strip, or step through them with the arrows. Each project lists the skills it used; the full set is under the panel.</p>
+        <h2>{{ text.work.heading }}</h2>
+        <p class="sec-sub">{{ text.work.sub }}</p>
       </header>
 
       <div class="work" id="curtain">
@@ -60,7 +60,7 @@
             {% for p in projects %}
             {% set cover = img(p.slug ~ "-1") %}
             <button class="tab{{ ' open' if loop.first }}" type="button" role="tab" id="tab-{{ p.slug }}" data-slug="{{ p.slug }}" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="p-{{ p.slug }}" tabindex="{{ '0' if loop.first else '-1' }}"{% if cover %} style="background-image: linear-gradient(rgba(247,244,238,0.9), rgba(247,244,238,0.96)), url('{{ cover }}')"{% endif %}>
-              <span class="tab-cat">{{ p.cat }}{% if p.nda %}<svg class="tab-lock" viewBox="0 0 24 24" aria-label="Hardware photos withheld under NDA" role="img"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>{% endif %}</span>
+              <span class="tab-cat">{{ p.cat }}</span>
               <span class="tab-title">{{ p.short }}</span>
             </button>
             {% endfor %}
@@ -110,23 +110,22 @@
                 {% if p.nda %}
                 <div class="withheld">
                   <svg class="wh-lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
-                  <p class="wh-head">{{ p.nda if p.nda is string else "Hardware photos withheld" }}</p>
-                  <p class="wh-sub">{{ p.org }} work under NDA. The write-up beside this describes what I designed, machined and tested.</p>
+                  <p class="wh-sub">{{ p.nda if p.nda is string else text.work.nda_note }}</p>
                 </div>
                 {% else %}
                 <div class="ph plate" role="img" aria-label="{{ p.title }}, pictures to come">
                   <dl class="title-block">
-                    <div class="tb-title"><dt>Title</dt><dd>{{ p.title }}</dd></div>
-                    {% if p.org %}<div><dt>Org</dt><dd>{{ p.org }}</dd></div>{% endif %}
-                    <div{% if not p.org %} class="tb-wide"{% endif %}><dt>Type</dt><dd>{{ p.cat }}</dd></div>
-                    <div class="tb-wide"><dt>Pictures</dt><dd>To come</dd></div>
+                    <div class="tb-title"><dt>{{ text.work.title_label }}</dt><dd>{{ p.title }}</dd></div>
+                    {% if p.org %}<div><dt>{{ text.work.org_label }}</dt><dd>{{ p.org }}</dd></div>{% endif %}
+                    <div{% if not p.org %} class="tb-wide"{% endif %}><dt>{{ text.work.type_label }}</dt><dd>{{ p.cat }}</dd></div>
+                    <div class="tb-wide"><dt>{{ text.work.pictures_label }}</dt><dd>{{ text.work.pictures_todo }}</dd></div>
                     {% if config.DEBUG %}<div class="tb-file"><dt>Add</dt><dd>static/images/{{ p.slug }}-1.jpg to -{{ p.captions|length }}.jpg</dd></div>{% endif %}
                   </dl>
                 </div>
                 {% endif %}
                 {% endif %}
                 <div class="used">
-                  <h4>Skills used</h4>
+                  <h4>{{ text.work.skills_used }}</h4>
                   <div class="skill-chips">
                     {% for sid in p.skills %}<span class="skill-chip">{{ skills_by_id[sid].name }}</span>{% endfor %}
                   </div>
@@ -142,7 +141,7 @@
         <!-- Every skill across every project, folded away until asked for -->
         {% set total = skill_groups|map(attribute=1)|map('length')|sum %}
         <details class="skills" id="skills">
-          <summary><span class="sum-label">All skills</span><span class="sum-count">{{ total }}</span><span class="chev" aria-hidden="true"></span></summary>
+          <summary><span class="sum-label">{{ text.work.all_skills }}</span><span class="sum-count">{{ total }}</span><span class="chev" aria-hidden="true"></span></summary>
           <div class="skill-groups">
             {% for group, items in skill_groups %}
             <div class="skill-group">
@@ -158,7 +157,7 @@
 
     <!-- Education -->
     <section class="section" id="education">
-      <header class="sec-head"><h2>Education</h2></header>
+      <header class="sec-head"><h2>{{ text.education.heading }}</h2></header>
       {# The school's identity sits in a rail on the left with the GPA set as a figure under it;
          everything it leads to stacks as ruled bands on the right. A vertical rule divides the two,
          so the space below the GPA reads as the foot of a column rather than a blank corner. #}
@@ -166,19 +165,19 @@
         <div class="edu-rail">
           <h3>{{ education.school }}</h3>
           <p class="edu-meta">{{ education.program }}<br>{{ education.place }}</p>
-          <p class="gpa"><span class="edu-h">Grade point average</span>{{ education.gpa.split(' / ')[0] }}<span class="gpa-of">/ {{ education.gpa.split(' / ')[1] }}</span></p>
+          <p class="gpa"><span class="edu-h">{{ text.education.gpa_label }}</span>{{ education.gpa.split(' / ')[0] }}<span class="gpa-of">/ {{ education.gpa.split(' / ')[1] }}</span></p>
         </div>
         <div class="edu-stack">
           <div>
-            <h4 class="edu-h">Coursework</h4>
+            <h4 class="edu-h">{{ text.education.coursework }}</h4>
             <ul class="course-list">{% for c in education.coursework %}<li>{{ c }}</li>{% endfor %}</ul>
           </div>
           {% if education.awards %}<div>
-            <h4 class="edu-h">Awards</h4>
+            <h4 class="edu-h">{{ text.education.awards }}</h4>
             <ul class="plain two-up">{% for d in education.awards %}<li>{{ d }}</li>{% endfor %}</ul>
           </div>{% endif %}
           {% if education.certifications %}<div>
-            <h4 class="edu-h">Certifications</h4>
+            <h4 class="edu-h">{{ text.education.certifications }}</h4>
             <ul class="plain two-up">{% for d in education.certifications %}<li>{{ d }}</li>{% endfor %}</ul>
           </div>{% endif %}
         </div>
@@ -187,20 +186,20 @@
 
     <!-- About -->
     <section class="section" id="about">
-      <header class="sec-head"><h2>About me</h2></header>
+      <header class="sec-head"><h2>{{ text.about.heading }}</h2></header>
       {% set has_portrait = img("portrait") %}
       {% set show_portrait = has_portrait or config.DEBUG %}
       {# Portrait on the left; prose and the short facts stacked on the right so both columns end at
          about the same depth. Three side-by-side columns left a hole under the prose, which is the
          shortest of the three. #}
       <div class="about{{ '' if show_portrait else ' no-portrait' }}">
-        {% if show_portrait %}<div class="portrait">{{ media("portrait", "Portrait of Robert Laes") }}</div>{% endif %}
+        {% if show_portrait %}<div class="portrait">{{ media("portrait", text.about.portrait_alt) }}</div>{% endif %}
         <div class="about-text">
           {% for para in site.about %}<p>{{ para }}</p>{% endfor %}
         </div>
         <aside class="about-facts">
           <div class="fact">
-            <h3>Languages</h3>
+            <h3>{{ text.about.languages }}</h3>
             <ul class="plain">
               {% for lang, level in languages %}<li>{{ lang }}{% if level %}<span class="dim">, {{ level }}</span>{% endif %}</li>{% endfor %}
             </ul>
@@ -215,26 +214,26 @@
          to the foot of About. Each row is one width: an address with its copy button, or one link. -->
     <section class="section" id="contact">
       <header class="sec-head">
-        <h2>Get in touch</h2>
-        <p class="sec-sub">Happy to talk spacecraft thermal work, cryogenic test hardware, or a summer 2027 role. Either address reaches me.</p>
+        <h2>{{ text.contact.heading }}</h2>
+        <p class="sec-sub">{{ text.contact.sub }}</p>
       </header>
       {# Two ruled-label columns, using the same label style as Education, About and Skills. An
          address is text to read and copy, not a button, so it carries no button chrome. #}
       <div class="contact-links">
         <div class="cgroup">
-          <h3>Email</h3>
+          <h3>{{ text.contact.email_label }}</h3>
           <ul>
             {% for label, address in site.emails %}
             <li>
               {{ icon("mail") }}
               <a class="cval" href="mailto:{{ address }}" title="{{ label }}">{{ address }}</a>
-              <button class="copy-btn" type="button" data-copy="{{ address }}" aria-label="Copy {{ address }}" title="Copy address">{{ icon("copy") }}</button>
+              <button class="copy-btn" type="button" data-copy="{{ address }}" aria-label="Copy {{ address }}" title="{{ text.contact.copy_hint }}">{{ icon("copy") }}</button>
             </li>
             {% endfor %}
           </ul>
         </div>
         <div class="cgroup">
-          <h3>Socials</h3>
+          <h3>{{ text.contact.socials_label }}</h3>
           <ul>
             {% if site.linkedin %}<li><a class="clink" href="{{ site.linkedin }}" target="_blank" rel="noopener noreferrer">{{ icon("linkedin") }}LinkedIn <span aria-hidden="true">↗</span></a></li>{% endif %}
             {% if site.github %}<li><a class="clink" href="{{ site.github }}" target="_blank" rel="noopener noreferrer">{{ icon("github") }}GitHub <span aria-hidden="true">↗</span></a></li>{% endif %}
@@ -246,8 +245,7 @@
     <footer class="footer">
       <span>© {{ year }} {{ site.name }}</span>
       <span class="foot-links">
-        <a href="/orbits">How the orbit simulation works</a>
-        <a href="{{ site.repo }}" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+        <a href="{{ site.repo }}" target="_blank" rel="noopener noreferrer">{{ text.footer.source_link }}</a>
       </span>
     </footer>
   </div>

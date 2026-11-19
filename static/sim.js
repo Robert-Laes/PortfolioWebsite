@@ -194,11 +194,6 @@
     return dark / N;
   }
 
-  function betaAngle(s, el, sun) {
-    var si = Math.sin(s.i);
-    var h = [Math.sin(el.raan) * si, -Math.cos(el.raan) * si, Math.cos(s.i)];
-    return Math.asin(Math.max(-1, Math.min(1, dot(h, sun))));
-  }
 
   /* ---------- view ---------- */
   var W = 0, H = 0, dpr = 1;
@@ -563,12 +558,7 @@
     var h = Math.floor(T / 3600), m = Math.round((T - h * 3600) / 60);
     return h + " h " + m + " min";
   }
-  function signed(v, digits) { var t = Math.abs(v).toFixed(digits); return Number(t) === 0 ? t : (v < 0 ? "−" : "+") + t; }
   function deg(r, d) { return (r / DEG).toFixed(d === undefined ? 2 : d) + "°"; }
-  function perDay(s, rate) {
-    if (s.i === 0 && s.e === 0) { return "Undefined at i = 0"; }
-    return signed(rate * 86400 / DEG, 3) + "° per day";
-  }
   function millions(n) { return (n / 1e6).toFixed(2) + " million km"; }
   // a duration in the unit a person would say: 9.5 s, 10 min, 1 h, 7.2 h, 180 days
   function span(sec) {
@@ -612,7 +602,8 @@
   function setWarpButtons() {
     var b = $("warpToggle");
     if (!b) { return; }
-    b.textContent = live ? "Live, real time" : FAST + "× faster";
+    // wording comes from content.py, via data attributes on the button
+    b.textContent = live ? (b.dataset.live || "Live, real time") : (b.dataset.fast || FAST + "× faster");
     b.setAttribute("aria-pressed", live ? "true" : "false");
   }
 
@@ -674,43 +665,6 @@
     $("hStatus").className = dark ? "shade" : "sun";
     setText("hudMini", km(p.r - RE) + " · " + (dark ? "in shadow" : "in sunlight") + " · " + (live ? "live" : warp + "× speed"));
   }
-
-  // Sun-spacecraft-Earth angle over one full halo, for the spec card on the orbits page
-  function sseRange() {
-    var F = l2Frame(sun0), lo = 180, hi = 0;
-    for (var k = 0; k < 360; k++) {
-      var p = haloPoint(F, k / 360 * TAU), pv = v3(p);
-      var toSun = [sun0.dir[0] * sun0.km - pv[0], sun0.dir[1] * sun0.km - pv[1], sun0.dir[2] * sun0.km - pv[2]];
-      var a = Math.acos(dot(norm(toSun), norm([-pv[0], -pv[1], -pv[2]]))) / DEG;
-      lo = Math.min(lo, a); hi = Math.max(hi, a);
-    }
-    return [lo, hi];
-  }
-
-  function fillTable() {
-    function fill(sel, text) { var c = document.querySelector(sel); if (c) { c.textContent = text; } }
-    sats.forEach(function (s) {
-      function f(key, text) { fill('[data-orb="' + s.id + '"][data-f="' + key + '"]', text); }
-      var el = elementsAt(s, 0);
-      f("alt", s.e > 0.01 ? km(s.perigee).replace(" km", "") + " to " + km(s.apogee) : km((s.perigee + s.apogee) / 2));
-      f("a", km(s.a));
-      f("inc", deg(s.i));
-      f("per", period(s.T));
-      f("node", perDay(s, s.dRaan));
-      f("year", (s.dRaan * TROPICAL_YEAR / DEG).toFixed(1) + "° per year");
-      f("apse", perDay(s, s.dArgp));
-      f("beta", signed(betaAngle(s, el, sun0.dir) / DEG, 1) + "° today");
-      f("ecl", Math.round(eclipseFraction(s, el, sun0.dir) * 100) + "% of each orbit today");
-      f("flux", Math.round(solarFlux(sun0.km)).toLocaleString("en-CA") + " W/m² today");
-    });
-    var sse = sseRange();
-    fill('[data-l2="dist"]', millions(GAMMA * sun0.km));
-    fill('[data-l2="gamma"]', GAMMA.toFixed(6));
-    fill('[data-l2="halo"]', km(HALO.ax).replace(" km", "") + " × " + km(HALO.ay).replace(" km", "") + " × " + km(HALO.az));
-    fill('[data-l2="period"]', Math.round(HALO.period / 86400) + " days");
-    fill('[data-l2="sse"]', sse[0].toFixed(1) + "° to " + sse[1].toFixed(1) + "°");
-  }
-  fillTable();
 
   /* ---------- labels with overlap avoidance ---------- */
   // which of the candidate sides each label settled on last frame, keyed by its text

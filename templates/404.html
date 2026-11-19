@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Page not found, Robert Laes{% endblock %}
+{% block title %}{{ text.not_found.title }}, {{ site.name }}{% endblock %}
 {% block body %}
 <main id="main" class="lost">
-  <h1 class="name">Lost signal</h1>
-  <p class="lead">There's nothing at this address. The portfolio is one page, and it's still in orbit.</p>
-  <p><a class="btn" href="/">Go to the portfolio</a></p>
+  <h1 class="name">{{ text.not_found.heading }}</h1>
+  <p class="lead">{{ text.not_found.body }}</p>
+  <p><a class="btn" href="/">{{ text.not_found.back }}</a></p>
 </main>
 {% endblock %}

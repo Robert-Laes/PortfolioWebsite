@@ -192,7 +192,7 @@
     var pinnedOpen = false;
     function setCollapsed(c) {
       hud.classList.toggle("collapsed", c);
-      hudToggle.textContent = c ? "Details" : "Hide";
+      hudToggle.textContent = c ? (hudToggle.dataset.show || "Details") : (hudToggle.dataset.hide || "Hide");
       hudToggle.setAttribute("aria-expanded", c ? "false" : "true");
     }
     hudToggle.addEventListener("click", function () {

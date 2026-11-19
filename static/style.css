@@ -126,7 +126,7 @@ html.dragging, html.dragging * { user-select: none !important; -webkit-user-sele
 .tab {
   position: relative; flex: 1 0 168px; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 16px;
   text-align: left; border: 0; border-right: 1px solid var(--line); cursor: pointer; font: inherit; color: var(--ink);
-  background: repeating-linear-gradient(135deg, rgba(29, 32, 36, 0.05) 0 1px, transparent 1px 9px), transparent;
+  background: rgba(29, 32, 36, 0.028);
   background-size: cover; background-position: center; scroll-snap-align: center;
   transition: background-color 0.2s, opacity 0.25s;
 }
@@ -154,19 +154,12 @@ html.dragging, html.dragging * { user-select: none !important; -webkit-user-sele
 .used h4 { margin: 0 0 11px; color: var(--dim); border-bottom-color: rgba(29, 32, 36, 0.18); }
 .about-facts h3 { color: var(--accent); }
 .used .skill-chips { margin: 0; }
-/* Withheld hardware: a quiet centred note where the photo would be. A full sheet of section
-   hatching read as a broken image at panel size, which is the opposite of what it should say. */
-.withheld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  min-height: 0; padding: 32px 36px; text-align: center; background: var(--paper); }
-/* a ruled border inset from the edge, as on a blank drawing sheet: the column reads as
-   deliberately left empty rather than as something that failed to load */
-.withheld::before { content: ""; position: absolute; inset: 22px; border: 1px solid rgba(29, 32, 36, 0.16); pointer-events: none; }
-.wh-lock { width: 30px; height: 30px; color: var(--dim); opacity: 0.75; }
-.wh-head { margin: 0; font-weight: 650; font-size: 0.95rem; color: var(--ink); }
-.wh-sub { margin: 0; max-width: 28em; font-size: 0.87rem; line-height: 1.55; color: var(--dim); }
-/* a lock on the tab, so protected work is expected before the panel opens */
-.tab-cat { display: inline-flex; align-items: center; gap: 5px; }
-.tab-lock { width: 11px; height: 11px; flex: none; opacity: 0.7; }
+/* Withheld hardware: a lock and one line, on the same paper as everything else. No tint, no
+   border, nothing that reads as a different kind of panel. */
+.withheld { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  min-height: 0; padding: 32px 36px; text-align: center; }
+.wh-lock { width: 26px; height: 26px; color: var(--dim); opacity: 0.6; }
+.wh-sub { margin: 0; max-width: 24em; font-size: 0.88rem; color: var(--dim); }
 
 /* full-screen photo viewer */
 .lightbox { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 56px 72px; background: rgba(29, 32, 36, 0.93); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: lbIn 0.2s ease both; }
@@ -230,14 +223,13 @@ html.dragging, html.dragging * { user-select: none !important; -webkit-user-sele
 .context a:hover, .card-meta a:hover { color: var(--ink); }
 .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0.4em 0 1em; }
 .status { font-size: 0.9rem; color: var(--dim); padding: 10px 14px; border-left: 2px solid var(--accent2); background: rgba(154, 59, 36, 0.06); }
-.info .eq { padding: 14px 16px; margin: 1em 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
-.info .eq math[display="block"] { margin-bottom: 8px; font-size: 1.35rem; }
-.info .eq p { color: var(--dim); font-size: 0.88rem; margin: 0; }
 .skill-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 1em 0 0.9em; }
 .skill-chip { font-size: 0.8rem; line-height: 1.35; padding: 4px 11px; border-radius: 999px; color: var(--accent); background: rgba(20, 114, 173, 0.07); border: 1px solid rgba(20, 114, 173, 0.3); }
 
 /* image placeholder, drawn as a CAD section hatch */
-.ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; color: var(--dim); background: repeating-linear-gradient(135deg, rgba(29, 32, 36, 0.08) 0 1px, transparent 1px 10px), var(--panel-solid); }
+.ph { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; color: var(--dim); background: var(--paper); }
+.ph::after { content: ""; position: absolute; inset: 18px; border: 1px solid rgba(29, 32, 36, 0.14); pointer-events: none; }
+.plate::after { display: none; }   /* the plate draws its own sheet border */
 .ph-caption { color: var(--ink); font-size: 0.9rem; font-weight: 600; }
 .ph-file { font-family: var(--mono); font-size: 0.7rem; overflow-wrap: anywhere; max-width: 100%; }
 
@@ -306,7 +298,6 @@ html.dragging, html.dragging * { user-select: none !important; -webkit-user-sele
 
 /* no pictures yet: the plate fills the column, so the panel keeps its two-column shape */
 .panel-media > .plate { min-height: 0; }
-.panel-inner.no-shots .panel-media { background: var(--panel-solid); }
 .panel-media > .withheld { min-height: 0; }
 
 /* ---------- about ----------
@@ -364,20 +355,6 @@ html.dragging, html.dragging * { user-select: none !important; -webkit-user-sele
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast code { font-family: var(--mono); font-size: 0.82rem; opacity: 0.88; }
 
-/* ---------- the orbits ---------- */
-.eqs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.eq { min-width: 0; margin: 0; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.eq > math[display="block"] { font-size: 1.3rem; margin: 0 0 16px; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
-.eq > math[display="block"] + math[display="block"] { margin-top: -4px; }
-.eq figcaption { color: var(--dim); font-size: 0.92rem; margin: 0; }
-.eqs-head { font-family: var(--display); font-size: 1.45rem; margin: 0 0 0.25em; }
-.eqs-note { color: var(--dim); font-size: 0.92rem; margin: 0 0 20px; max-width: 48rem; }
-.constants { color: var(--dim); font-size: 0.88rem; max-width: 62rem; margin-top: 26px; line-height: 1.8; }
-.constants + .constants { margin-top: 14px; }
-/* Archivo has no math table, so equations need a real math font to lay out radicals, scripts and fractions */
-@font-face { font-family: "STIX Two Math"; src: url("fonts/STIXTwoMath-Regular.woff2") format("woff2"); font-display: swap; }
-math { font-family: "STIX Two Math", math; font-size: 1.12em; }
-
 /* ---------- contact and footer ---------- */
 .icon { width: 18px; height: 18px; flex: none; }
 .contact .cta { margin-top: 0; }
@@ -387,21 +364,6 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
 .footer::before { content: ""; position: absolute; left: 28px; right: 28px; top: 0; border-top: 1px solid var(--line); }
 /* the footer tucks under the contact section as the tail of one closing block */
 #contact + .footer { margin-top: 56px; }
-
-/* ---------- the orbits page ---------- */
-.specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 36px; }
-.spec { padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.spec h3 { font-size: 1.3rem; }
-.spec h3 .dim { font-weight: 500; font-size: 0.95rem; margin-left: 6px; }
-.spec-sub { color: var(--dim); font-size: 0.9rem; margin: 6px 0 14px; }
-.spec dl { margin: 0; }
-.spec dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid rgba(29, 32, 36, 0.08); }
-.spec dt { color: var(--dim); font-size: 0.9rem; }
-.spec dd { margin: 0; text-align: right; font-family: var(--mono); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
-.spec-note { margin: 14px 0 0; font-size: 0.84rem; color: var(--dim); }
-.orbits-hero { min-height: calc(88vh - 65px); }
-.page-title { font-family: var(--display); font-size: clamp(2.6rem, 6vw, 4.8rem); font-weight: 740; line-height: 0.95; letter-spacing: -0.01em; margin-bottom: 0.45em; }
-.orbits-hero .hint { margin-top: 1.4em; }
 
 /* ---------- 404 ---------- */
 .lost { max-width: 760px; margin: 0 auto; padding: 22vh 28px; }
@@ -453,8 +415,6 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
   .edu-stack { padding-left: 0; }
   /* tablets: a narrower portrait, everything else as on desktop */
   .about { grid-template-columns: 240px minmax(0, 1fr); gap: 22px 32px; }
-  .eqs, .specs { grid-template-columns: minmax(0, 1fr); }
-  .eq > math[display="block"] { font-size: 1.05rem; }
 }
 @media (max-width: 720px) {
   body { font-size: 16px; }
@@ -476,15 +436,8 @@ math { font-family: "STIX Two Math", math; font-size: 1.12em; }
   .course-list, .edu .plain.two-up { columns: 1; }
   .section { --pad-top: 80px; }
 }
-/* Moving between the portfolio and the orbits page is a full navigation, so the simulation tears
-   down and starts again. A short cross-fade covers that, where the browser supports it. */
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  /* the wildcard above does not reach the transition pseudo-elements, so name them */
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 @media print {
   #sky, .nav, .hud, .skip { display: none !important; }
